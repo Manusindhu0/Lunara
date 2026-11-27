@@ -13,6 +13,14 @@ const userProfileInclude = {
       status: true,
       avatarUrl: true,
       suitColor: true,
+      xp: true,
+      level: true,
+      colonyCredits: true,
+      careerRank: true,
+      referralCode: true,
+      qualifiedReferralsCount: true,
+      recruitmentLevel: true,
+      recruitmentTitle: true,
       department: {
         select: {
           slug: true,

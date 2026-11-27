@@ -5,6 +5,7 @@ import { prisma } from '../../config/prisma';
 import { emailService } from '../../services/email.service';
 import { generateRandomToken, sha256 } from '../../utils/crypto';
 import { BadRequestError, ConflictError, UnauthorizedError } from '../../utils/errors';
+import { referralsService } from '../referrals/referrals.service';
 import { toSafeUserDto, userRepository, userService, type UserProfileDto } from '../users';
 import { authRepository } from './auth.repository';
 
@@ -34,7 +35,14 @@ export interface LoginResult {
 }
 
 export const authService = {
-  async register(input: { email: string; password: string }): Promise<RegisterResult> {
+  async register(input: {
+    email: string;
+    password: string;
+    referralCode?: string;
+    signedReferralCookie?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
+  }): Promise<RegisterResult> {
     const normalizedEmail = input.email.trim().toLowerCase();
     const existing = await userRepository.findByEmail(normalizedEmail);
     if (existing) {
@@ -66,6 +74,15 @@ export const authService = {
           },
           tx
         );
+
+        await referralsService.attachReferralOnRegister(tx, {
+          newUserId: user.id,
+          newUserEmail: normalizedEmail,
+          referralCode: input.referralCode,
+          signedCookie: input.signedReferralCookie,
+          ipAddress: input.ipAddress,
+          userAgent: input.userAgent,
+        });
 
         return user;
       });
@@ -140,6 +157,7 @@ export const authService = {
 
       await userRepository.markEmailVerified(record.userId, tx);
       await authRepository.invalidateUnusedEmailVerificationTokens(record.userId, now, tx);
+      await referralsService.handleEmailVerified(tx, record.userId);
     });
 
     const userProfile = await userService.getUserProfileOrThrow(record.userId);

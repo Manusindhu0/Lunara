@@ -1,13 +1,57 @@
-import React, { useMemo } from 'react';
-import { X, Building2, Activity, Users, Shield, Zap, Thermometer, CheckCircle2, User, ChevronRight } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { X, Activity, Users, Shield, Zap, Thermometer, CheckCircle2, ChevronRight, Target, Hammer } from 'lucide-react';
 import { useColony } from '../../context/ColonyContext';
 import { useCitizen } from '../../context/CitizenContext';
 import { DISTRICTS } from '../../data/districts';
 import { citizenToCitizenData } from '../../lib/citizenAdapter';
+import { phase4Api } from '../../lib/phase4Api';
+import type { ColonyProjectDTO, MissionDTO } from '../../types/phase4';
 
 export const BuildingInfoPanel: React.FC = () => {
+  const navigate = useNavigate();
   const { selectedBuilding, selectBuilding, selectCitizen, resetCamera } = useColony();
-  const { getCitizensByBuildingId } = useCitizen();
+  const { getCitizensByBuildingId, isApiOnline } = useCitizen();
+
+  const [buildingMissions, setBuildingMissions] = useState<MissionDTO[]>([]);
+  const [buildingProjects, setBuildingProjects] = useState<ColonyProjectDTO[]>([]);
+
+  useEffect(() => {
+    if (!selectedBuilding || !isApiOnline) {
+      setBuildingMissions([]);
+      setBuildingProjects([]);
+      return;
+    }
+
+    let cancelled = false;
+    Promise.all([
+      phase4Api.listMissions({ districtId: selectedBuilding.districtId, limit: 20 }),
+      phase4Api.listProjects({ districtId: selectedBuilding.districtId }),
+    ])
+      .then(([mRes, pRes]) => {
+        if (cancelled) return;
+        setBuildingMissions(
+          mRes.missions.filter(
+            (m) =>
+              m.buildingId === selectedBuilding.id &&
+              (m.status === 'AVAILABLE' || m.status === 'ACTIVE')
+          )
+        );
+        setBuildingProjects(
+          pRes.projects.filter((p) => p.buildingId === selectedBuilding.id)
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBuildingMissions([]);
+          setBuildingProjects([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBuilding, isApiOnline]);
 
   const occupants = useMemo(() => {
     if (!selectedBuilding) return [];
@@ -197,6 +241,53 @@ export const BuildingInfoPanel: React.FC = () => {
           <div className="text-slate-100 font-semibold mt-0.5 truncate">{selectedBuilding.metrics.radiationShielding}</div>
         </div>
       </div>
+
+      {/* Phase 4 Building Operations & Development Projects */}
+      {(buildingMissions.length > 0 || buildingProjects.length > 0) && (
+        <div className="mt-4 pt-3.5 border-t border-slate-800/80 space-y-2.5">
+          {buildingProjects.map((proj) => (
+            <button
+              key={proj.id}
+              type="button"
+              onClick={() => navigate(`/projects?district=${selectedBuilding.districtId}`)}
+              className="w-full text-left p-2.5 rounded-xl bg-amber-950/30 hover:bg-amber-950/50 border border-amber-800/50 space-y-1.5 transition-colors"
+            >
+              <div className="flex items-center justify-between text-[10px] font-mono">
+                <span className="text-amber-300 font-bold flex items-center gap-1">
+                  <Hammer className="w-3 h-3" /> {proj.projectCode}
+                </span>
+                <span className="text-slate-300">
+                  {proj.progressPercent}% • {proj.visualStateLabel}
+                </span>
+              </div>
+              <div className="text-xs font-chakra font-bold text-white">{proj.title}</div>
+              <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-amber-400"
+                  style={{ width: `${proj.progressPercent}%` }}
+                />
+              </div>
+            </button>
+          ))}
+
+          {buildingMissions.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => navigate(`/missions?mission=${m.missionCode}`)}
+              className="w-full text-left p-2.5 rounded-xl bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-800/50 flex items-center justify-between gap-2 transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono text-cyan-300 font-bold flex items-center gap-1">
+                  <Target className="w-3 h-3" /> {m.missionCode} • +{m.xpReward} XP
+                </div>
+                <div className="text-xs font-chakra font-bold text-white truncate">{m.title}</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-cyan-400 shrink-0" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Action Footer */}
       <div className="mt-4 pt-3 flex items-center justify-end gap-2 border-t border-slate-800/80">

@@ -148,6 +148,11 @@ export interface Citizen {
   
   // Statistics
   contributionStats: ContributionStats;
+  recruitmentStats?: {
+    qualifiedReferrals: number;
+    recruitmentLevel: number;
+    recruitmentTitle: string;
+  };
 }
 
 // ---- Phase 1 CitizenData — preserved for 3D scene compatibility ----

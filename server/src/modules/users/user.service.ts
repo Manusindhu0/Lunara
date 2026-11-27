@@ -58,6 +58,14 @@ export function toUserProfileDto(record: UserWithProfileRecord): UserProfileDto 
         status: record.citizen.status,
         avatarUrl: record.citizen.avatarUrl,
         suitColor: record.citizen.suitColor,
+        xp: record.citizen.xp,
+        level: record.citizen.level,
+        colonyCredits: record.citizen.colonyCredits,
+        rank: record.citizen.careerRank,
+        referralCode: record.citizen.referralCode,
+        qualifiedReferralsCount: record.citizen.qualifiedReferralsCount,
+        recruitmentLevel: record.citizen.recruitmentLevel,
+        recruitmentTitle: record.citizen.recruitmentTitle,
       }
     : null;
 

@@ -665,6 +665,20 @@ export const CitizenshipPage: React.FC = () => {
                     <Compass className="w-5 h-5" />
                     <span>ENTER 3D COLONY WORLD</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/missions')}
+                    className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-cyan-300 transition-colors"
+                  >
+                    EXPLORE MISSIONS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/recruitment')}
+                    className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono font-bold text-emerald-300 transition-colors"
+                  >
+                    INVITE COLONISTS
+                  </button>
                 </div>
               </div>
             )}

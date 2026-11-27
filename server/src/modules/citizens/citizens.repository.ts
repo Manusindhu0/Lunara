@@ -109,6 +109,7 @@ export class CitizensRepository {
       rotationY: number;
       currentActivity: string;
       isFoundingCitizen: boolean;
+      referralCode?: string;
     }
   ): Promise<{ id: string }> {
     return tx.citizen.create({

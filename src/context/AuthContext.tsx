@@ -13,9 +13,18 @@ export interface AuthCitizenSummary {
   displayName: string;
   districtId?: string;
   department?: string;
+  profession?: string;
   status?: string;
   avatarUrl?: string | null;
   suitColor?: string;
+  xp?: number;
+  level?: number;
+  colonyCredits?: number;
+  rank?: string;
+  referralCode?: string | null;
+  qualifiedReferralsCount?: number;
+  recruitmentLevel?: number;
+  recruitmentTitle?: string;
 }
 
 export interface AuthInstagramSummary {
@@ -60,7 +69,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   refreshUser: () => Promise<AuthUser | null>;
   login: (email: string, password: string) => Promise<AuthUser>;
-  register: (email: string, password: string) => Promise<RegisterResult>;
+  register: (email: string, password: string, referralCode?: string) => Promise<RegisterResult>;
   logout: () => Promise<void>;
   verifyEmail: (token: string) => Promise<VerifyEmailResult>;
   resendVerification: (email?: string) => Promise<{ message: string }>;
@@ -162,11 +171,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const register = useCallback(
-    async (email: string, password: string): Promise<RegisterResult> => {
-      const res = await apiClient.post<Record<string, unknown>>('/api/auth/register', {
+    async (
+      email: string,
+      password: string,
+      referralCode?: string
+    ): Promise<RegisterResult> => {
+      const payload: {
+        email: string;
+        password: string;
+        referralCode?: string;
+      } = {
         email: email.trim().toLowerCase(),
         password,
-      });
+      };
+      if (referralCode && referralCode.trim().length > 0) {
+        payload.referralCode = referralCode.trim().toUpperCase();
+      }
+      const res = await apiClient.post<Record<string, unknown>>('/api/auth/register', payload);
 
       const createdUser = extractAuthUser(res) ?? (await refreshUser());
       if (createdUser) {

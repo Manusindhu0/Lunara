@@ -12,10 +12,20 @@ import {
   issueCsrfCookie,
   notFoundHandler,
 } from './middleware';
+import { achievementsRouter } from './modules/achievements/achievements.routes';
+import { activityRouter } from './modules/activity/activity.routes';
+import { adminRouter } from './modules/admin/admin.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { citizenshipRouter, citizensRouter } from './modules/citizens/citizens.routes';
+import { civilizationRouter } from './modules/civilization/civilization.routes';
+import { contributionsRouter } from './modules/contributions/contributions.routes';
 import { departmentsRouter } from './modules/departments/departments.routes';
 import { instagramRouter } from './modules/instagram/instagram.routes';
+import { leaderboardRouter } from './modules/leaderboard/leaderboard.routes';
+import { missionsRouter } from './modules/missions/missions.routes';
+import { notificationsRouter } from './modules/notifications/notifications.routes';
+import { projectsRouter } from './modules/projects/projects.routes';
+import { referralsRouter } from './modules/referrals/referrals.routes';
 import { verificationRouter } from './modules/verification/verification.routes';
 import { asyncHandler } from './utils/errors';
 
@@ -83,6 +93,20 @@ export function createApp(): Express {
   app.use('/api/citizenship', citizenshipRouter);
   app.use('/api/citizens', citizensRouter);
   app.use('/api/departments', departmentsRouter);
+
+  // MOUNT_POINT: phase4-civilization -> missions, contributions, projects, progression, activity, admin
+  app.use('/api/missions', missionsRouter);
+  app.use('/api/contributions', contributionsRouter);
+  app.use('/api/projects', projectsRouter);
+  app.use('/api/leaderboard', leaderboardRouter);
+  app.use('/api/achievements', achievementsRouter);
+  app.use('/api/civilization', civilizationRouter);
+  app.use('/api/activity', activityRouter);
+  app.use('/api/admin', adminRouter);
+
+  // MOUNT_POINT: phase5-referrals -> referral attribution, recruitment dashboard & notifications
+  app.use('/api/referrals', referralsRouter);
+  app.use('/api/notifications', notificationsRouter);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

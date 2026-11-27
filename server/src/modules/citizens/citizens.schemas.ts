@@ -82,6 +82,11 @@ export interface PublicCitizenDTO {
     evaSessions: number;
     discoveryCount: number;
   };
+  recruitmentStats?: {
+    qualifiedReferrals: number;
+    recruitmentLevel: number;
+    recruitmentTitle: string;
+  };
   isDemo: false;
 }
 
@@ -140,6 +145,11 @@ export function toPublicCitizenDTO(citizen: CitizenWithRelations): PublicCitizen
       totalContribution: citizen.totalContribution,
       evaSessions: citizen.evaSessions,
       discoveryCount: citizen.discoveryCount,
+    },
+    recruitmentStats: {
+      qualifiedReferrals: citizen.qualifiedReferralsCount,
+      recruitmentLevel: citizen.recruitmentLevel,
+      recruitmentTitle: citizen.recruitmentTitle,
     },
     isDemo: false,
   };

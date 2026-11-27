@@ -5,6 +5,7 @@ import {
   sensitiveRateLimiter,
 } from '../../middleware';
 import { asyncHandler } from '../../utils/errors';
+import { rewardService } from '../progression/reward.service';
 import { citizensController } from './citizens.controller';
 
 export const citizenshipRouter = Router();
@@ -39,6 +40,14 @@ citizensRouter.get(
 citizensRouter.get(
   '/check-username',
   asyncHandler((req, res) => citizensController.checkUsername(req, res))
+);
+
+citizensRouter.get(
+  '/:citizenId/progression',
+  asyncHandler(async (req, res) => {
+    const progression = await rewardService.getCitizenProgression(String(req.params.citizenId));
+    res.json(progression);
+  })
 );
 
 citizensRouter.get(

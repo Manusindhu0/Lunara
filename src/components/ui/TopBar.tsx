@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bell, Settings, Users, Globe2, UserPlus } from 'lucide-react';
+import { Search, Bell, Settings, Users, Globe2, UserPlus, Target, Hammer, Trophy } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useColony } from '../../context/ColonyContext';
 import { useCitizen } from '../../context/CitizenContext';
+import { phase5Api } from '../../lib/phase5Api';
 import { AccountMenu } from './AccountMenu';
 
 export const TopBar: React.FC = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const {
     setIsSearchOpen,
     setIsNotificationsOpen,
@@ -15,6 +18,24 @@ export const TopBar: React.FC = () => {
     citizens,
   } = useColony();
   const { isApiOnline, liveCount, showDemoCrew } = useCitizen();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
+    let cancelled = false;
+    phase5Api
+      .listNotifications({ limit: 1 })
+      .then((res) => {
+        if (!cancelled) setUnreadCount(res.unreadCount);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-20 pointer-events-none px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
@@ -93,10 +114,50 @@ export const TopBar: React.FC = () => {
 
         <div className="w-px h-6 bg-slate-800" />
 
+        {/* Direct Nav: Missions */}
+        <button
+          onClick={() => navigate('/missions')}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-cyan-300 transition-colors"
+          title="Colony Mission Center"
+        >
+          <Target className="w-3.5 h-3.5 text-cyan-400" />
+          <span>MISSIONS</span>
+        </button>
+
+        {/* Direct Nav: Colony Expansion */}
+        <button
+          onClick={() => navigate('/projects')}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-amber-300 transition-colors"
+          title="Colony Expansion & Civilization Overview"
+        >
+          <Hammer className="w-3.5 h-3.5 text-amber-400" />
+          <span>EXPANSION</span>
+        </button>
+
+        {/* Direct Nav: Leaderboard */}
+        <button
+          onClick={() => navigate('/leaderboard')}
+          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-amber-300 transition-colors"
+          title="Colony Leaderboard & Activity"
+        >
+          <Trophy className="w-3.5 h-3.5 text-amber-400" />
+          <span>RANKS</span>
+        </button>
+
+        {/* Direct Nav: Recruitment Command */}
+        <button
+          onClick={() => navigate('/recruitment')}
+          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-emerald-300 transition-colors"
+          title="Recruitment Command Center"
+        >
+          <UserPlus className="w-3.5 h-3.5 text-emerald-400" />
+          <span>RECRUIT</span>
+        </button>
+
         {/* Direct Nav: Citizens Directory */}
         <button
           onClick={() => navigate('/citizens')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-cyan-300 transition-colors"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-cyan-300 transition-colors"
           title="Open Citizen Directory & Records"
         >
           <Users className="w-3.5 h-3.5 text-cyan-400" />
@@ -136,7 +197,13 @@ export const TopBar: React.FC = () => {
           title="Colony Telemetry & Alerts"
         >
           <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400" />
+          {unreadCount > 0 ? (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-cyan-500 text-[#05070a] text-[9px] font-mono font-bold flex items-center justify-center">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          ) : (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400" />
+          )}
         </button>
 
         {/* Settings */}

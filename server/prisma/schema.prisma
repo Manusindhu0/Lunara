@@ -22,6 +22,131 @@ enum VerificationStatus {
   MANUAL_REVIEW
 }
 
+// ============================================================
+// Phase 4 Enums
+// ============================================================
+
+enum MissionCategory {
+  EXPLORATION
+  ENGINEERING
+  BIOSCIENCE
+  RESEARCH
+  SECURITY
+  COMMUNICATIONS
+  COMMUNITY
+}
+
+enum MissionType {
+  INDIVIDUAL
+  COLLABORATIVE
+}
+
+enum MissionDifficulty {
+  EASY
+  MEDIUM
+  HARD
+  ELITE
+}
+
+enum MissionStatus {
+  UPCOMING
+  AVAILABLE
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum ParticipationStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+  REJECTED
+  SUSPENDED
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContributionType {
+  INFRASTRUCTURE
+  RESEARCH
+  EXPLORATION
+  ENERGY
+  AGRICULTURE
+  SECURITY
+  COMMUNICATIONS
+  COMMUNITY
+}
+
+enum ContributionVerificationStatus {
+  VERIFIED
+  PENDING
+  DISPUTED
+  REJECTED
+}
+
+enum ProjectStatus {
+  UPCOMING
+  ACTIVE
+  COMPLETED
+  PAUSED
+  CANCELLED
+}
+
+enum RewardTransactionType {
+  XP
+  COLONY_CREDITS
+}
+
+enum ActivityEventType {
+  CITIZEN_JOINED
+  MISSION_ACCEPTED
+  MISSION_COMPLETED
+  PROJECT_CONTRIBUTION
+  PROJECT_COMPLETED
+  ACHIEVEMENT_UNLOCKED
+  DEPARTMENT_MILESTONE
+  DISTRICT_UPGRADED
+  COLONY_STAGE_UPGRADED
+  DEPARTMENT_HEAD_ASSIGNED
+  REFERRAL_REGISTERED
+  REFERRAL_QUALIFIED
+  RECRUITMENT_MILESTONE
+  RECRUITMENT_LEVEL_UP
+}
+
+// ============================================================
+// Phase 5 Enums: Referral & Recruitment
+// ============================================================
+
+enum ReferralStatus {
+  CLICKED
+  REGISTERED
+  VERIFICATION_PENDING
+  QUALIFIED
+  REWARDED
+  REJECTED
+}
+
+enum NotificationType {
+  REFERRAL_REGISTERED
+  REFERRAL_VERIFIED
+  REFERRAL_QUALIFIED
+  RECRUITMENT_REWARD
+  RECRUITMENT_ACHIEVEMENT
+  RECRUITMENT_LEVEL_UP
+  RECRUITMENT_LEADERBOARD
+  SYSTEM
+}
+
+// ============================================================
+// Phase 3 Models (Preserved & Extended)
+// ============================================================
+
 model User {
   id            String   @id @default(uuid())
   email         String   @unique
@@ -38,6 +163,18 @@ model User {
   instagramConnection      InstagramConnection?
   instagramOAuthStates     InstagramOAuthState[]
   eligibilityVerifications EligibilityVerification[]
+
+  // Phase 4 relations
+  createdMissions          Mission[]            @relation("MissionCreator")
+  reviewedSubmissions      MissionSubmission[]  @relation("SubmissionReviewer")
+  createdProjects          ColonyProject[]      @relation("ProjectCreator")
+  contributions            Contribution[]
+  rewardGrantsIssued       RewardTransaction[]  @relation("RewardCreator")
+  adminAuditLogs           AdminAuditLog[]
+
+  // Phase 5 relations
+  referralRecord           Referral?            @relation("ReferredUser")
+  notifications            Notification[]
 }
 
 model Session {
@@ -80,14 +217,23 @@ model PasswordResetToken {
 }
 
 model Department {
-  id          String    @id @default(uuid())
-  name        String
-  slug        String    @unique
-  description String
-  districtId  String
-  accentColor String
-  professions String[]
-  citizens    Citizen[]
+  id                String    @id @default(uuid())
+  name              String
+  slug              String    @unique
+  description       String
+  districtId        String
+  accentColor       String
+  professions       String[]
+  headCitizenId     String?   @unique
+  headCitizen       Citizen?  @relation("DepartmentHead", fields: [headCitizenId], references: [id], onDelete: SetNull)
+  totalContribution Int       @default(0)
+  developmentLevel  Int       @default(1)
+
+  citizens       Citizen[]
+  missions       Mission[]
+  projects       ColonyProject[]
+  contributions  Contribution[]
+  activityEvents ActivityEvent[]
 }
 
 model CitizenSequence {
@@ -96,11 +242,11 @@ model CitizenSequence {
 }
 
 model Citizen {
-  id                    String   @id @default(uuid())
-  citizenId             String   @unique
-  userId                String   @unique
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  username              String   @unique
+  id                    String     @id @default(uuid())
+  citizenId             String     @unique
+  userId                String     @unique
+  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username              String     @unique
   displayName           String
   avatarUrl             String?
   astronautType         String
@@ -109,43 +255,76 @@ model Citizen {
   departmentId          String
   department            Department @relation(fields: [departmentId], references: [id])
   profession            String
-  careerRank            String   @default("Citizen")
+  careerRank            String     @default("Citizen")
   districtId            String
   buildingId            String
   positionX             Float
   positionY             Float
   positionZ             Float
-  rotationY             Float    @default(0)
+  rotationY             Float      @default(0)
   currentActivity       String
-  status                String   @default("ACTIVE")
-  joinedAt              DateTime @default(now())
-  xp                    Int      @default(0)
-  level                 Int      @default(1)
-  colonyCredits         Int      @default(100)
-  isFoundingCitizen     Boolean  @default(false)
-  missionsCompleted     Int      @default(0)
-  structuresContributed Int      @default(0)
-  totalContribution     Int      @default(0)
-  evaSessions           Int      @default(0)
-  discoveryCount        Int      @default(0)
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  status                String     @default("ACTIVE")
+  joinedAt              DateTime   @default(now())
+  xp                    Int        @default(0)
+  level                 Int        @default(1)
+  colonyCredits         Int        @default(100)
+  isFoundingCitizen     Boolean    @default(false)
+  missionsCompleted     Int        @default(0)
+  structuresContributed Int        @default(0)
+  totalContribution     Int        @default(0)
+  evaSessions           Int        @default(0)
+  discoveryCount        Int        @default(0)
+  missionSuspended      Boolean    @default(false)
+  missionSuspendedUntil DateTime?
 
-  achievements CitizenAchievement[]
+  // Phase 5 Recruitment Identity & Progression
+  referralCode           String?   @unique
+  qualifiedReferralsCount Int      @default(0)
+  recruitmentXp          Int       @default(0)
+  recruitmentCc          Int       @default(0)
+  recruitmentLevel       Int       @default(0)
+  recruitmentTitle       String    @default("Unranked")
+
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  achievements          CitizenAchievement[]
+  headedDepartment      Department?            @relation("DepartmentHead")
+  missionParticipations MissionParticipation[]
+  missionSubmissions    MissionSubmission[]
+  projectParticipations ProjectParticipation[]
+  contributions         Contribution[]
+  rewardTransactions    RewardTransaction[]
+  activityEvents        ActivityEvent[]
+
+  // Phase 5 relations
+  referralVisits        ReferralVisit[]
+  referralsSent         Referral[]                  @relation("ReferrerCitizen")
+  referredBy            Referral?                   @relation("ReferredCitizen")
+  recruitmentMilestones RecruitmentMilestoneClaim[]
+  notifications         Notification[]
 
   @@index([departmentId])
   @@index([districtId])
   @@index([status])
+  @@index([xp])
+  @@index([totalContribution])
+  @@index([missionsCompleted])
+  @@index([qualifiedReferralsCount])
+  @@index([recruitmentXp])
 }
 
 model Achievement {
-  id          String               @id @default(uuid())
-  slug        String               @unique
-  name        String
-  description String
-  icon        String
-  rarity      String
-  citizens    CitizenAchievement[]
+  id              String               @id @default(uuid())
+  slug            String               @unique
+  name            String
+  description     String
+  icon            String
+  rarity          String
+  category        String               @default("FOUNDING")
+  conditionType   String               @default("MANUAL")
+  conditionTarget Int                  @default(1)
+  citizens        CitizenAchievement[]
 }
 
 model CitizenAchievement {
@@ -204,4 +383,391 @@ model EligibilityVerification {
 
   @@index([userId])
   @@index([userId, provider, verificationType])
+}
+
+// ============================================================
+// Phase 4 Models: Missions, Contributions, Expansion & Feed
+// ============================================================
+
+model MissionSequence {
+  id        Int @id @default(1)
+  lastValue Int @default(0)
+}
+
+model Mission {
+  id                   String            @id @default(uuid())
+  missionCode          String            @unique
+  title                String
+  description          String
+  category             MissionCategory
+  missionType          MissionType       @default(INDIVIDUAL)
+  difficulty           MissionDifficulty @default(MEDIUM)
+  status               MissionStatus     @default(AVAILABLE)
+  departmentId         String?
+  department           Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  districtId           String
+  buildingId           String?
+  xpReward             Int
+  ccReward             Int
+  requiredContribution Int               @default(0)
+  currentContribution  Int               @default(0)
+  maxParticipants      Int?
+  requiresReview       Boolean           @default(false)
+  completionCondition  String            @default("OBJECTIVES_COMPLETE")
+  startsAt             DateTime          @default(now())
+  expiresAt            DateTime?
+  completedAt          DateTime?
+  archivedAt           DateTime?
+  createdByUserId      String?
+  createdBy            User?             @relation("MissionCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  objectives         MissionObjective[]
+  participations     MissionParticipation[]
+  submissions        MissionSubmission[]
+  contributions      Contribution[]
+  rewardTransactions RewardTransaction[]
+  activityEvents     ActivityEvent[]
+
+  @@index([status])
+  @@index([category])
+  @@index([difficulty])
+  @@index([departmentId])
+  @@index([districtId])
+  @@index([expiresAt])
+}
+
+model MissionObjective {
+  id            String  @id @default(uuid())
+  missionId     String
+  mission       Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  sortOrder     Int     @default(0)
+  title         String
+  description   String?
+  objectiveType String  @default("ACTION")
+  targetCount   Int     @default(1)
+
+  @@index([missionId])
+}
+
+model MissionParticipation {
+  id                  String              @id @default(uuid())
+  missionId           String
+  mission             Mission             @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  citizenId           String
+  citizen             Citizen             @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  status              ParticipationStatus @default(ACTIVE)
+  completedObjectiveIds String[]          @default([])
+  contributedAmount   Int                 @default(0)
+  acceptedAt          DateTime            @default(now())
+  completedAt         DateTime?
+  abandonedAt         DateTime?
+  updatedAt           DateTime            @updatedAt
+
+  submissions MissionSubmission[]
+
+  @@unique([missionId, citizenId])
+  @@index([citizenId, status])
+  @@index([missionId, status])
+}
+
+model MissionSubmission {
+  id                String               @id @default(uuid())
+  missionId         String
+  mission           Mission              @relation(fields: [missionId], references: [id], onDelete: Cascade)
+  participationId   String
+  participation     MissionParticipation @relation(fields: [participationId], references: [id], onDelete: Cascade)
+  citizenId         String
+  citizen           Citizen              @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  summary           String
+  evidenceNotes     String?
+  contributedAmount Int                  @default(0)
+  status            SubmissionStatus     @default(PENDING)
+  reviewedByUserId  String?
+  reviewedBy        User?                @relation("SubmissionReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  reviewNote        String?
+  reviewedAt        DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([missionId, status])
+  @@index([citizenId])
+}
+
+model ColonyProject {
+  id                   String           @id @default(uuid())
+  projectCode          String           @unique
+  title                String
+  description          String
+  districtId           String
+  buildingId           String?
+  departmentId         String
+  department           Department       @relation(fields: [departmentId], references: [id])
+  contributionType     ContributionType @default(INFRASTRUCTURE)
+  status               ProjectStatus    @default(ACTIVE)
+  requiredContribution Int
+  currentContribution  Int              @default(0)
+  xpRewardPool         Int              @default(300)
+  ccRewardPool         Int              @default(150)
+  developmentBoost     Int              @default(1)
+  visualStateLabel     String           @default("Construction Phase Active")
+  createdByUserId      String?
+  createdBy            User?            @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  completedAt          DateTime?
+  archivedAt           DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  participations     ProjectParticipation[]
+  contributions      Contribution[]
+  rewardTransactions RewardTransaction[]
+  activityEvents     ActivityEvent[]
+
+  @@index([districtId, status])
+  @@index([departmentId])
+}
+
+model ProjectParticipation {
+  id               String        @id @default(uuid())
+  projectId        String
+  project          ColonyProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  citizenId        String
+  citizen          Citizen       @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  totalContributed Int           @default(0)
+  rewardGranted    Boolean       @default(false)
+  joinedAt         DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([projectId, citizenId])
+  @@index([citizenId])
+}
+
+model Contribution {
+  id                 String                         @id @default(uuid())
+  citizenId          String
+  citizen            Citizen                        @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId       String
+  department         Department                     @relation(fields: [departmentId], references: [id])
+  districtId         String
+  buildingId         String?
+  contributionType   ContributionType
+  sourceType         String                         @default("MISSION")
+  missionId          String?
+  mission            Mission?                       @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  projectId          String?
+  project            ColonyProject?                 @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  amount             Int
+  description        String
+  verificationStatus ContributionVerificationStatus @default(VERIFIED)
+  createdAt          DateTime                       @default(now())
+
+  rewardTransactions RewardTransaction[]
+
+  @@index([citizenId, createdAt])
+  @@index([departmentId])
+  @@index([districtId])
+  @@index([missionId])
+  @@index([projectId])
+  @@index([verificationStatus])
+}
+
+model RewardTransaction {
+  id              String                @id @default(uuid())
+  citizenId       String
+  citizen         Citizen               @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  transactionType RewardTransactionType
+  amount          Int
+  balanceAfter    Int
+  reason          String
+  idempotencyKey  String                @unique
+  missionId       String?
+  mission         Mission?              @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  projectId       String?
+  project         ColonyProject?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  contributionId  String?
+  contribution    Contribution?         @relation(fields: [contributionId], references: [id], onDelete: SetNull)
+  referralId      String?
+  referral        Referral?             @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  createdByUserId String?
+  createdBy       User?                 @relation("RewardCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime              @default(now())
+
+  @@index([citizenId, createdAt])
+  @@index([missionId])
+  @@index([projectId])
+  @@index([referralId])
+}
+
+model DistrictDevelopment {
+  districtId             String   @id
+  name                   String
+  developmentLevel       Int      @default(1)
+  totalContribution      Int      @default(0)
+  completedProjectsCount Int      @default(0)
+  activeProjectsCount    Int      @default(0)
+  infrastructureScore    Int      @default(100)
+  statusLabel            String   @default("Nominal Baseline")
+  updatedAt              DateTime @updatedAt
+}
+
+model CivilizationProgress {
+  id                Int      @id @default(1)
+  stage             Int      @default(1)
+  stageName         String   @default("INITIAL SETTLEMENT")
+  developmentScore  Int      @default(0)
+  totalContribution Int      @default(0)
+  completedProjects Int      @default(0)
+  completedMissions Int      @default(0)
+  updatedAt         DateTime @updatedAt
+}
+
+model ActivityEvent {
+  id           String            @id @default(uuid())
+  eventType    ActivityEventType
+  citizenId    String?
+  citizen      Citizen?          @relation(fields: [citizenId], references: [id], onDelete: SetNull)
+  missionId    String?
+  mission      Mission?          @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  projectId    String?
+  project      ColonyProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  departmentId String?
+  department   Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  districtId   String?
+  title        String
+  description  String
+  metadata     Json?
+  createdAt    DateTime          @default(now())
+
+  @@index([createdAt])
+  @@index([eventType])
+  @@index([districtId])
+  @@index([citizenId])
+}
+
+model AdminAuditLog {
+  id          String   @id @default(uuid())
+  actorUserId String
+  actor       User     @relation(fields: [actorUserId], references: [id], onDelete: Cascade)
+  action      String
+  targetType  String
+  targetId    String
+  details     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorUserId])
+  @@index([targetType, targetId])
+}
+
+// ============================================================
+// Phase 5 Models: Referral, Recruitment Milestones & Notifications
+// ============================================================
+
+model ReferralVisit {
+  id                String   @id @default(uuid())
+  referrerCitizenId String
+  referrerCitizen   Citizen  @relation(fields: [referrerCitizenId], references: [id], onDelete: Cascade)
+  referralCode      String
+  visitorTokenHash  String
+  ipHash            String?
+  userAgentHash     String?
+  landingPath       String?
+  convertedUserId   String?
+  expiresAt         DateTime
+  createdAt         DateTime @default(now())
+
+  @@index([referrerCitizenId, createdAt])
+  @@index([referralCode])
+  @@index([visitorTokenHash])
+}
+
+model Referral {
+  id                    String         @id @default(uuid())
+  referrerCitizenId     String
+  referrerCitizen       Citizen        @relation("ReferrerCitizen", fields: [referrerCitizenId], references: [id], onDelete: Cascade)
+  referredUserId        String         @unique
+  referredUser          User           @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
+  referredCitizenId     String?        @unique
+  referredCitizen       Citizen?       @relation("ReferredCitizen", fields: [referredCitizenId], references: [id], onDelete: SetNull)
+  referralCode          String
+  visitId               String?
+  status                ReferralStatus @default(REGISTERED)
+  rewardStatus          String         @default("PENDING")
+  isSuspicious          Boolean        @default(false)
+  fraudFlags            String[]       @default([])
+  rejectionReason       String?
+  attributionSource     String         @default("LINK")
+  ipHash                String?
+  deviceHash            String?
+  clickedAt             DateTime?
+  registeredAt          DateTime       @default(now())
+  emailVerifiedAt       DateTime?
+  eligibilityVerifiedAt DateTime?
+  qualifiedAt           DateTime?
+  rewardedAt            DateTime?
+  rejectedAt            DateTime?
+  expiresAt             DateTime
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  rewardTransactions RewardTransaction[]
+  auditLogs          ReferralAuditLog[]
+
+  @@index([referrerCitizenId, status])
+  @@index([referrerCitizenId, qualifiedAt])
+  @@index([status])
+  @@index([ipHash])
+  @@index([createdAt])
+}
+
+model RecruitmentMilestoneClaim {
+  id            String   @id @default(uuid())
+  citizenId     String
+  citizen       Citizen  @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  milestoneKey  String
+  targetCount   Int
+  xpGranted     Int
+  ccGranted     Int
+  titleUnlocked String?
+  claimedAt     DateTime @default(now())
+
+  @@unique([citizenId, milestoneKey])
+  @@index([citizenId])
+}
+
+model ReferralAuditLog {
+  id             String          @id @default(uuid())
+  referralId     String
+  referral       Referral        @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  previousStatus ReferralStatus?
+  newStatus      ReferralStatus
+  actorType      String          @default("SYSTEM")
+  actorUserId    String?
+  reason         String
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+
+  @@index([referralId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  citizenId String?
+  citizen   Citizen?         @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  actionUrl String?
+  metadata  Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@index([citizenId, createdAt])
 }

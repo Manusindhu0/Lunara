@@ -1,25 +1,82 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Mail, Sparkles, Tag } from 'lucide-react';
 import AuthLayout from '../components/auth/AuthLayout';
 import PasswordStrengthField from '../components/auth/PasswordStrengthField';
 import { useAuth } from '../context/AuthContext';
 import { isApiError } from '../lib/apiClient';
 import { buildAuthRedirectUrl, sanitizeRedirectPath } from '../lib/authRedirect';
 import { evaluatePassword } from '../lib/passwordRules';
+import {
+  captureAndTrackReferralCode,
+  clearStoredReferralAttribution,
+  getStoredReferralAttribution,
+} from '../lib/referralAttribution';
+import { phase5Api } from '../lib/phase5Api';
+import type { PublicReferrerCardDTO } from '../types/phase5';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, isLoading, register } = useAuth();
 
-  const redirectTarget = sanitizeRedirectPath(searchParams.get('redirect'), '/join');
+  const redirectTarget = sanitizeRedirectPath(searchParams.get('redirect'), '/citizenship');
+  const refParam = searchParams.get('ref')?.trim().toUpperCase() ?? '';
+  const storedAttribution = useMemo(() => getStoredReferralAttribution(), []);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [referralCode, setReferralCode] = useState<string>(
+    refParam || storedAttribution?.code || ''
+  );
+  const [referrerCard, setReferrerCard] = useState<PublicReferrerCardDTO | null>(
+    storedAttribution?.referrer ?? null
+  );
+  const [showReferralInput, setShowReferralInput] = useState(
+    Boolean(refParam || storedAttribution?.code)
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const code = refParam || storedAttribution?.code;
+    if (!code) return;
+    let cancelled = false;
+    void captureAndTrackReferralCode(code, `/register?ref=${code}`).then((res) => {
+      if (!cancelled && res) {
+        setReferralCode(res.code);
+        setReferrerCard(res.referrer);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refParam, storedAttribution?.code]);
+
+  useEffect(() => {
+    const clean = referralCode.trim().toUpperCase();
+    if (clean.length < 4) {
+      if (!refParam && !storedAttribution?.code) setReferrerCard(null);
+      return;
+    }
+    if (referrerCard && storedAttribution?.code === clean) return;
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void phase5Api
+        .resolveReferralCode(clean)
+        .then((res) => {
+          if (!cancelled) {
+            setReferrerCard(res.valid ? res.referrer : null);
+          }
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [referralCode, refParam, storedAttribution?.code, referrerCard]);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -52,7 +109,12 @@ export const RegisterPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const result = await register(normalizedEmail, password);
+      const result = await register(
+        normalizedEmail,
+        password,
+        referralCode.trim() ? referralCode.trim().toUpperCase() : undefined
+      );
+      clearStoredReferralAttribution();
 
       if (result.verificationRequired) {
         navigate(buildAuthRedirectUrl('/verify-email', redirectTarget), {
@@ -139,6 +201,49 @@ export const RegisterPage: React.FC = () => {
           onConfirmPasswordChange={setConfirmPassword}
           disabled={isSubmitting}
         />
+
+        {/* Phase 5 Referral Attribution */}
+        <div className="pt-1">
+          {referrerCard ? (
+            <div className="p-3 rounded-xl bg-cyan-950/40 border border-cyan-700/60 text-xs font-mono space-y-1">
+              <div className="flex items-center justify-between gap-2 text-cyan-300 font-bold">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Invited by {referrerCard.displayName} (@{referrerCard.username})
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-800 text-[10px]">
+                  {referralCode.trim().toUpperCase()}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400">
+                {referrerCard.departmentName} • {referrerCard.districtId} District
+              </div>
+            </div>
+          ) : !showReferralInput ? (
+            <button
+              type="button"
+              onClick={() => setShowReferralInput(true)}
+              className="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5"
+            >
+              <Tag className="w-3 h-3" />
+              <span>Have a citizen invitation code?</span>
+            </button>
+          ) : (
+            <div>
+              <label className="block text-[11px] font-mono text-slate-400 mb-1 uppercase">
+                Invitation / Referral Code (Optional)
+              </label>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="e.g. MANU7X9"
+                disabled={isSubmitting}
+                className="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-cyan-500 uppercase"
+              />
+            </div>
+          )}
+        </div>
 
         <button
           type="submit"

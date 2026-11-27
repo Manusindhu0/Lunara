@@ -12,8 +12,14 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../utils/errors';
+import { activityService } from '../activity/activity.service';
+import { civilizationService } from '../civilization/civilization.service';
 import { instagramService } from '../instagram/instagram.service';
 import type { InstagramStatusDTO } from '../instagram/instagram.schemas';
+import {
+  generateUniqueReferralCode,
+  referralsService,
+} from '../referrals/referrals.service';
 import { verificationService } from '../verification/verification.service';
 import type { VerificationStatusDTO } from '../verification/verification.schemas';
 import { citizensRepository } from './citizens.repository';
@@ -134,6 +140,8 @@ export class CitizensService {
         existingPositions.map((p) => ({ x: p.positionX, z: p.positionZ }))
       );
 
+      const referralCode = await generateUniqueReferralCode(tx, normalizedUsername);
+
       const createdRef = await citizensRepository.createCitizen(tx, {
         citizenId,
         userId,
@@ -152,6 +160,7 @@ export class CitizensService {
         rotationY: placement.rotationY,
         currentActivity: `Arrived in ${placement.districtId} — ${input.profession} orientation`,
         isFoundingCitizen,
+        referralCode,
       });
 
       const starterAchievements = ['FIRST_ARRIVAL'];
@@ -162,6 +171,31 @@ export class CitizensService {
         starterAchievements.push('FOUNDING_100');
       }
       await citizensRepository.unlockAchievementsBySlugs(tx, createdRef.id, starterAchievements);
+
+      await activityService.recordEvent(tx, {
+        eventType: 'CITIZEN_JOINED',
+        citizenId: createdRef.id,
+        departmentId: department.id,
+        districtId: placement.districtId,
+        title: `${input.displayName} (${citizenId}) joined Selenia Prime`,
+        description: `Assigned as ${input.profession} in ${department.name} (${placement.districtId} District).`,
+        metadata: {
+          citizenId,
+          profession: input.profession,
+          isFoundingCitizen,
+        },
+      });
+
+      await referralsService.handleCitizenCreated(tx, {
+        userId,
+        citizenInternalId: createdRef.id,
+        publicCitizenId: citizenId,
+        username: normalizedUsername,
+        displayName: input.displayName,
+        departmentId: department.id,
+      });
+
+      await civilizationService.recalculateProgress(tx);
 
       const hydrated = await citizensRepository.findByRecordId(createdRef.id, tx);
       if (!hydrated) {

@@ -11,6 +11,14 @@ export interface AuthCitizenSummaryDto {
   status: string;
   avatarUrl: string | null;
   suitColor: string;
+  xp: number;
+  level: number;
+  colonyCredits: number;
+  rank: string;
+  referralCode?: string | null;
+  qualifiedReferralsCount?: number;
+  recruitmentLevel?: number;
+  recruitmentTitle?: string;
 }
 
 export interface AuthInstagramSummaryDto {

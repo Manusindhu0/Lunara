@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -11,12 +11,19 @@ import {
   Award,
   Zap,
   ShieldCheck,
+  Sparkles,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCitizen } from '../context/CitizenContext';
 import { AccountMenu } from '../components/ui/AccountMenu';
+import {
+  captureAndTrackReferralCode,
+  getStoredReferralAttribution,
+} from '../lib/referralAttribution';
 import { DEPARTMENTS } from '../data/departments';
 import { DepartmentId, AstronautType, Citizen } from '../types';
+import type { PublicReferrerCardDTO } from '../types/phase5';
 
 const SUIT_COLORS = [
   { name: 'NASA Lunar White', value: '#ffffff' },
@@ -40,8 +47,33 @@ const ASTRONAUT_TYPES: { id: AstronautType; label: string; desc: string }[] = [
 
 export const JoinPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { registerDemoPreview, isUsernameTaken, citizens } = useCitizen();
+
+  const refParam = searchParams.get('ref')?.trim().toUpperCase() ?? '';
+  const storedAttribution = useMemo(() => getStoredReferralAttribution(), []);
+  const [referralCode, setReferralCode] = useState<string>(
+    refParam || storedAttribution?.code || ''
+  );
+  const [referrerCard, setReferrerCard] = useState<PublicReferrerCardDTO | null>(
+    storedAttribution?.referrer ?? null
+  );
+
+  useEffect(() => {
+    const code = refParam || storedAttribution?.code;
+    if (!code) return;
+    let cancelled = false;
+    void captureAndTrackReferralCode(code, `/join?ref=${code}`).then((res) => {
+      if (!cancelled && res) {
+        setReferralCode(res.code);
+        setReferrerCard(res.referrer);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refParam, storedAttribution?.code]);
 
   const [step, setStep] = useState<number>(1);
 
@@ -162,6 +194,87 @@ export const JoinPage: React.FC = () => {
 
       {/* Main Container */}
       <main className="flex-1 max-w-4xl mx-auto w-full px-6 py-8 pb-16 flex flex-col justify-center">
+        {/* Phase 5 Invited Citizen Welcome Card */}
+        {referralCode && (
+          <div className="mb-6 rounded-3xl bg-gradient-to-br from-cyan-950/50 via-slate-950 to-indigo-950/40 border border-cyan-600/60 p-6 shadow-2xl space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-cyan-950/80 border border-cyan-700/70 text-[10px] font-mono text-cyan-300 font-bold uppercase tracking-wider">
+                  <Sparkles className="w-3 h-3" />
+                  <span>INVITATION CODE {referralCode} ACTIVE</span>
+                </div>
+                <h2 className="font-chakra text-2xl sm:text-3xl font-extrabold text-white">
+                  Welcome to LUNAR — Your Place in the Next Civilization
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                  {referrerCard
+                    ? `You were invited by ${referrerCard.displayName} (@${referrerCard.username}) from ${referrerCard.departmentName} (${referrerCard.districtId} District).`
+                    : 'Your personal LUNAR invitation link is active and preserved across registration.'}{' '}
+                  Enlist into one of six orbital districts, complete missions, build colony infrastructure, and enter the 3D Moon World.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    `/register?ref=${encodeURIComponent(referralCode)}&redirect=${encodeURIComponent('/citizenship')}`
+                  )
+                }
+                className="shrink-0 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-chakra text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 shadow-lg shadow-cyan-950/60"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Accept Invite & Enlist</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {referrerCard && (
+              <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center">
+                    <div
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: referrerCard.suitColor }}
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs font-chakra font-bold text-white flex items-center gap-2">
+                      <span>{referrerCard.displayName}</span>
+                      <span className="text-[10px] font-mono text-cyan-300">
+                        {referrerCard.citizenId}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      @{referrerCard.username} • {referrerCard.departmentName} •{' '}
+                      {referrerCard.districtId} District
+                    </div>
+                  </div>
+                </div>
+                {referrerCard.recruitmentLevel > 0 && (
+                  <span className="text-[10px] font-mono px-2.5 py-1 rounded-lg bg-indigo-950/70 border border-indigo-800/70 text-indigo-300 font-bold">
+                    {referrerCard.recruitmentTitle}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[10px] font-mono">
+              {Object.values(DEPARTMENTS).map((dept) => (
+                <div
+                  key={dept.id}
+                  className="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80"
+                >
+                  <div className="font-bold" style={{ color: dept.accentColor }}>
+                    {dept.primaryDistrictId}
+                  </div>
+                  <div className="text-slate-300 truncate">{dept.name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Official Real Citizenship Prompt Banner */}
         <div className="mb-6 p-4 md:p-5 rounded-2xl bg-cyan-950/30 border border-cyan-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">

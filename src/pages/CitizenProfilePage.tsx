@@ -17,17 +17,21 @@ import {
   Flame,
   RefreshCw,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useCitizen } from '../context/CitizenContext';
 import { citizenService } from '../lib/citizenService';
+import { phase4Api } from '../lib/phase4Api';
 import { AccountMenu } from '../components/ui/AccountMenu';
 import { DISTRICTS } from '../data/districts';
 import { DEPARTMENTS } from '../data/departments';
 import { BUILDINGS } from '../data/buildings';
 import { Citizen } from '../types';
+import type { CitizenProgressionDTO, ContributionRecordDTO } from '../types/phase4';
 
 export const CitizenProfilePage: React.FC = () => {
   const { citizenId } = useParams<{ citizenId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { getCitizenById } = useCitizen();
 
   const cachedCitizen = citizenId ? getCitizenById(citizenId) : undefined;
@@ -38,6 +42,37 @@ export const CitizenProfilePage: React.FC = () => {
 
   const [copiedId, setCopiedId] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [progression, setProgression] = useState<CitizenProgressionDTO | null>(null);
+  const [contributions, setContributions] = useState<ContributionRecordDTO[]>([]);
+  const [deptBreakdown, setDeptBreakdown] = useState<
+    Array<{ department: string; name: string; accentColor: string; amount: number; count: number }>
+  >([]);
+
+  useEffect(() => {
+    if (!citizenId || citizenId.toUpperCase().startsWith('SIM-')) {
+      setProgression(null);
+      setContributions([]);
+      setDeptBreakdown([]);
+      return;
+    }
+
+    let cancelled = false;
+    Promise.all([
+      phase4Api.getCitizenProgression(citizenId).catch(() => null),
+      phase4Api.getCitizenContributions(citizenId, 1, 10).catch(() => null),
+    ]).then(([progRes, contribRes]) => {
+      if (cancelled) return;
+      if (progRes) setProgression(progRes);
+      if (contribRes) {
+        setContributions(contribRes.contributions);
+        setDeptBreakdown(contribRes.summary.byDepartment);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [citizenId]);
 
   useEffect(() => {
     if (!citizenId) {
@@ -266,6 +301,13 @@ export const CitizenProfilePage: React.FC = () => {
                       FOUNDING CITIZEN
                     </span>
                   )}
+
+                  {citizen.recruitmentStats && citizen.recruitmentStats.recruitmentLevel > 0 && (
+                    <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-950/90 text-indigo-300 border border-indigo-800/80 font-bold flex items-center gap-1">
+                      <Award className="w-3 h-3 text-indigo-400" />
+                      {citizen.recruitmentStats.recruitmentTitle.toUpperCase()} ({citizen.recruitmentStats.qualifiedReferrals} Recruits)
+                    </span>
+                  )}
                 </div>
 
                 <h1 className="font-chakra text-2xl md:text-3xl font-extrabold text-white tracking-wide">
@@ -322,26 +364,54 @@ export const CitizenProfilePage: React.FC = () => {
                   Progression & Wealth
                 </h3>
                 <span className="text-xs px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 font-bold">
-                  LEVEL {citizen.level}
+                  LEVEL {progression?.progress.level ?? citizen.level}
                 </span>
               </div>
 
               <div className="mb-4">
                 <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
                   <span>Colony XP Progress</span>
-                  <span className="text-cyan-400 font-bold">{citizen.xp} XP</span>
+                  <span className="text-cyan-400 font-bold">
+                    {progression?.progress.xp ?? citizen.xp} XP
+                  </span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
                   <div
                     className="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 transition-all duration-500"
-                    style={{ width: `${progressPercent}%` }}
+                    style={{
+                      width: `${progression?.progress.progressPercent ?? progressPercent}%`,
+                    }}
                   />
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-500 mt-1">
-                  <span>Lvl {citizen.level}</span>
-                  <span>Lvl {citizen.level + 1}</span>
+                  <span>Lvl {progression?.progress.level ?? citizen.level}</span>
+                  <span>
+                    {progression
+                      ? `${progression.progress.xpNeededForNextLevel} XP to Lvl ${progression.progress.level + 1}`
+                      : `Lvl ${citizen.level + 1}`}
+                  </span>
                 </div>
               </div>
+
+              {progression && (
+                <div className="mb-4 space-y-1.5 pt-2 border-t border-slate-800/70">
+                  <div className="text-[10px] text-slate-400 uppercase">Career Milestones</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {progression.milestones.map((m) => (
+                      <span
+                        key={m.level}
+                        className={`text-[10px] px-2 py-0.5 rounded border ${
+                          m.reached
+                            ? 'bg-emerald-950/60 border-emerald-800/70 text-emerald-300'
+                            : 'bg-slate-900 border-slate-800 text-slate-500'
+                        }`}
+                      >
+                        L{m.level} {m.title}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="p-3.5 bg-slate-900/80 border border-slate-800 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -350,13 +420,37 @@ export const CitizenProfilePage: React.FC = () => {
                   </div>
                   <div>
                     <div className="text-[10px] text-slate-400 uppercase">Colony Credits</div>
-                    <div className="text-base font-bold text-amber-300">{citizen.colonyCredits} CC</div>
+                    <div className="text-base font-bold text-amber-300">
+                      {progression?.colonyCredits ?? citizen.colonyCredits} CC
+                    </div>
                   </div>
                 </div>
                 <span className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
                   SOL CURRENCY
                 </span>
               </div>
+
+              {!isDemo && (
+                <div className="mt-3 p-3.5 bg-slate-900/60 border border-slate-800 rounded-xl flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] text-slate-400 uppercase">Recruitment Recognition</div>
+                    <div className="text-xs font-bold text-indigo-300 mt-0.5">
+                      {citizen.recruitmentStats?.recruitmentLevel
+                        ? `Tier ${citizen.recruitmentStats.recruitmentLevel} • ${citizen.recruitmentStats.recruitmentTitle} (${citizen.recruitmentStats.qualifiedReferrals} Recruits)`
+                        : 'Unranked (0 Qualified Recruits)'}
+                    </div>
+                  </div>
+                  {user?.citizen?.citizenId === citizen.citizenId && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/recruitment')}
+                      className="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-700/60 text-[10px] font-bold text-cyan-300 shrink-0"
+                    >
+                      Invite & Stats →
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Station Location Card */}
@@ -470,6 +564,69 @@ export const CitizenProfilePage: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {/* Phase 4 Permanent Contribution History */}
+            {!citizen.isDemo && (
+              <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-6 md:p-8 shadow-xl font-mono space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-chakra text-base font-bold text-white tracking-wider uppercase flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-cyan-400" />
+                    Contribution History ({contributions.length})
+                  </h3>
+                  <span className="text-xs text-amber-300 font-bold">
+                    Total: {citizen.contributionStats.totalContribution.toLocaleString()} pts
+                  </span>
+                </div>
+
+                {deptBreakdown.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {deptBreakdown.map((d) => (
+                      <span
+                        key={d.department}
+                        className="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300"
+                      >
+                        <strong style={{ color: d.accentColor }}>{d.name}</strong>:{' '}
+                        {d.amount.toLocaleString()} pts ({d.count})
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {contributions.length === 0 ? (
+                  <div className="text-xs text-slate-500 py-4 text-center">
+                    No verified contribution records logged yet. Complete missions or support colony projects at /missions and /projects.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {contributions.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="text-white font-bold">
+                            {entry.mission
+                              ? `${entry.mission.missionCode} — ${entry.mission.title}`
+                              : entry.project
+                                ? `${entry.project.projectCode} — ${entry.project.title}`
+                                : entry.contributionType}
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            {entry.description}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-emerald-300 font-bold">+{entry.amount} pts</div>
+                          <div className="text-[10px] text-slate-500">
+                            {entry.districtId} • {new Date(entry.createdAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-6 md:p-8 shadow-xl">
               <div className="flex items-center justify-between mb-4">

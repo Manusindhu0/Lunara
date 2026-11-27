@@ -1,5 +1,6 @@
 import { env } from '../../config/env';
 import { NotFoundError } from '../../utils/errors';
+import { referralsService } from '../referrals/referrals.service';
 import {
   DevMockEligibilityProvider,
   type EligibilityProvider,
@@ -51,6 +52,8 @@ export class VerificationService {
       },
     });
 
+    await referralsService.handleEligibilityUpdated(userId, record.status);
+
     return {
       ...toEligibilityVerificationDTO(record),
       mockModeEnabled: isMockVerificationEnabled(),
@@ -99,6 +102,8 @@ export class VerificationService {
         isMock: false,
       },
     });
+
+    await referralsService.handleEligibilityUpdated(input.userId, record.status);
 
     return toEligibilityVerificationDTO(record);
   }

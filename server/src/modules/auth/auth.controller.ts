@@ -1,5 +1,6 @@
 import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env';
+import { REFERRAL_COOKIE_NAME } from '../../config/recruitment';
 import { issueCsrfCookie } from '../../middleware';
 import { authService } from './auth.service';
 import {
@@ -30,9 +31,14 @@ export const authController = {
 
   async register(req: Request, res: Response): Promise<void> {
     const body = registerSchema.parse(req.body);
+    const userAgentHeader = req.get('user-agent');
     const result = await authService.register({
       email: body.email,
       password: body.password,
+      referralCode: body.referralCode,
+      signedReferralCookie: req.cookies?.[REFERRAL_COOKIE_NAME] ?? null,
+      ipAddress: req.ip ?? null,
+      userAgent: userAgentHeader ? userAgentHeader.slice(0, 512) : null,
     });
 
     res.status(201).json(result);

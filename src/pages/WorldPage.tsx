@@ -11,12 +11,32 @@ import { NotificationsModal } from '../components/ui/NotificationsModal';
 import { SettingsModal } from '../components/ui/SettingsModal';
 import { useColony } from '../context/ColonyContext';
 import { useCitizen } from '../context/CitizenContext';
+import { BUILDINGS } from '../data/buildings';
+import type { DistrictId } from '../types';
 
 export const WorldPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const { focusCitizen, citizens } = useColony();
+  const { focusCitizen, focusDistrict, focusBuilding, citizens, districts } = useColony();
   const { getCitizenById, fetchCitizenById } = useCitizen();
   const focusedIdRef = useRef<string | null>(null);
+
+  // Support ?district=FORGE or ?building=forge-fusion-reactor deep links from Phase 4
+  useEffect(() => {
+    const buildingId = searchParams.get('building')?.trim();
+    if (buildingId) {
+      const targetBuilding = BUILDINGS.find((b) => b.id === buildingId);
+      if (targetBuilding) {
+        const timer = window.setTimeout(() => focusBuilding(targetBuilding), 250);
+        return () => window.clearTimeout(timer);
+      }
+    }
+
+    const districtParam = searchParams.get('district')?.trim().toUpperCase() as DistrictId | undefined;
+    if (districtParam && districts[districtParam]) {
+      const timer = window.setTimeout(() => focusDistrict(districtParam), 250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [searchParams, focusBuilding, focusDistrict, districts]);
 
   // If redirected with ?focus=LUN-XXXXX or SIM-XXXXX, focus on that citizen in 3D world
   useEffect(() => {

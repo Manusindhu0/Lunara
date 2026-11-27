@@ -20,6 +20,11 @@ export const registerSchema = z
     email: emailSchema,
     password: strongPasswordSchema,
     confirmPassword: z.string().optional(),
+    referralCode: z
+      .string()
+      .trim()
+      .max(24)
+      .optional(),
   })
   .refine(
     (data) => data.confirmPassword === undefined || data.password === data.confirmPassword,
