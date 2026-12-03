@@ -62,16 +62,16 @@ export const EventDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200">
       <ColonySubpageNav titleBadge="PHASE 6 // EVENT LIVE EXPERIENCE" />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
         <button onClick={() => navigate('/events')} className="text-xs font-mono text-slate-400 hover:text-cyan-300"><ArrowLeft className="inline w-4 h-4 mr-1"/>EVENTS CENTER</button>
         {loading && !event ? <div className="rounded-2xl border border-slate-800 p-12 text-center font-mono text-xs text-slate-500">Loading event...</div> : null}
         {error && <div className="rounded-xl border border-red-900/60 bg-red-950/30 px-4 py-3 text-sm text-red-300">{error}</div>}
         {event && <>
           <header className="rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-950 to-cyan-950/20 p-5 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
-              <div><div className="text-[10px] font-mono text-cyan-400">{event.category} // {event.status}</div><h1 className="font-chakra text-3xl sm:text-5xl font-bold text-white mt-2">{event.title}</h1></div>
+              <div><div className="text-[10px] font-mono text-cyan-400">{event.category} // {event.status}</div><h1 className="font-chakra text-3xl sm:text-5xl font-bold text-white mt-2 break-words">{event.title}</h1></div>
               {event.status === 'LIVE' && <div className="text-xs font-mono text-emerald-300 border border-emerald-800 bg-emerald-950/40 px-3 py-2 rounded-lg"><Radio className="inline w-3 h-3 mr-1 animate-pulse"/>LIVE NOW</div>}
             </div>
             <p className="text-sm text-slate-300 max-w-3xl mt-4">{event.description}</p>
@@ -88,14 +88,14 @@ export const EventDetailPage: React.FC = () => {
                   <div key={objective.id} className="rounded-xl border border-slate-800 p-4">
                     <div className="flex justify-between gap-3"><div><div className="text-sm font-bold text-white">{objective.title}</div><div className="text-xs text-slate-500 mt-1">{objective.description}</div></div><div className="text-xs font-mono text-cyan-300">{objective.currentCount}/{objective.targetCount}</div></div>
                     <div className="h-2 mt-3 rounded-full bg-slate-900 overflow-hidden"><div className="h-full bg-cyan-400" style={{width:`${objective.progressPercent}%`}} /></div>
-                    {event.status === 'LIVE' && event.isRegistered && !objective.isCompleted && <div className="flex items-center gap-2 mt-3"><input type="number" min={1} max={100} value={quantity} onChange={(e)=>setQuantity(Math.max(1,Math.min(100,Number(e.target.value))))} className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs"/><button onClick={()=>void contribute(objective.id)} className="px-3 py-1.5 rounded-lg border border-cyan-700 text-cyan-300 text-xs font-mono">CONTRIBUTE</button></div>}
+                    {event.status === 'LIVE' && event.isRegistered && !objective.isCompleted && <div className="flex flex-wrap items-center gap-2 mt-3"><input type="number" min={1} max={100} value={quantity} onChange={(e)=>setQuantity(Math.max(1,Math.min(100,Number(e.target.value))))} className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs"/><button onClick={()=>void contribute(objective.id)} className="px-3 py-1.5 rounded-lg border border-cyan-700 text-cyan-300 text-xs font-mono">CONTRIBUTE</button></div>}
                   </div>
                 ))}</div>
               </div>
 
               {event.isRegistered && <div className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
                 <h2 className="font-chakra text-xl text-white">Registered Citizen Channel</h2>
-                <div className="flex gap-2 mt-4"><input value={message} onChange={(e)=>setMessage(e.target.value)} maxLength={2000} placeholder="Share an event update..." className="flex-1 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm"/><button onClick={()=>void postMessage()} className="px-3 rounded-lg border border-cyan-800 text-cyan-300"><Send className="w-4 h-4"/></button></div>
+                <div className="flex gap-2 mt-4"><input value={message} onChange={(e)=>setMessage(e.target.value)} maxLength={2000} placeholder="Share an event update..." className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm"/><button onClick={()=>void postMessage()} aria-label="Send event update" className="shrink-0 px-3 rounded-lg border border-cyan-800 text-cyan-300"><Send className="w-4 h-4"/></button></div>
                 <div className="mt-4 space-y-2 max-h-72 overflow-y-auto">{messages.map((m)=><div key={m.id} className="rounded-lg bg-slate-900/70 p-3"><div className="text-xs text-slate-200"><span className="text-cyan-300 font-bold">{m.citizen.displayName}</span> · {new Date(m.createdAt).toLocaleTimeString()}</div><div className="text-sm text-slate-300 mt-1">{m.content}</div></div>)}</div>
               </div>}
 

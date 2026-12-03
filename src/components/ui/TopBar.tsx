@@ -55,9 +55,9 @@ export const TopBar: React.FC = () => {
   }, [isAuthenticated, isNotificationsOpen]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-20 pointer-events-none px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
+    <header className="fixed top-0 left-0 right-0 z-20 pointer-events-none px-2 sm:px-6 py-2.5 sm:py-4 flex items-start justify-between gap-1 sm:gap-3">
       {/* Top Left: LUNAR Brand & Civilization Status */}
-      <div className="pointer-events-auto flex items-center gap-4 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 rounded-xl px-4 py-2.5 shadow-2xl">
+      <div className="pointer-events-auto flex items-center gap-2 sm:gap-4 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 rounded-xl px-2.5 sm:px-4 py-2 sm:py-2.5 shadow-2xl">
         <button
           onClick={resetCamera}
           className="flex items-center gap-3 text-left group focus:outline-none"
@@ -70,7 +70,7 @@ export const TopBar: React.FC = () => {
             </div>
           </div>
 
-          <div>
+          <div className="hidden min-[420px]:block">
             <div className="flex items-center gap-2">
               <span className="font-chakra tracking-[0.25em] text-lg font-bold text-white group-hover:text-cyan-400 transition-colors">
                 LUNAR
@@ -233,7 +233,7 @@ export const TopBar: React.FC = () => {
       </div>
 
       {/* Top Right: Search, Notifications, Settings & Account Menu */}
-      <div className="pointer-events-auto flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 rounded-xl p-1.5 shadow-2xl">
+      <div className="pointer-events-auto flex items-center gap-0.5 sm:gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 rounded-xl p-1 sm:p-1.5 shadow-2xl">
         {/* Search Citizen Button */}
         <button
           onClick={() => setIsSearchOpen(true)}

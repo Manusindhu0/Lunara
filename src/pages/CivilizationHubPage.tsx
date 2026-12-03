@@ -648,12 +648,12 @@ export const CivilizationHubPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
       <ColonySubpageNav titleBadge="PHASE 6 // CIVILIZATION HUB" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-7">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-7">
         {/* 1. Live Telemetry Header */}
-        <section className="rounded-3xl border border-slate-800/90 bg-gradient-to-br from-slate-950 via-[#080d14] to-cyan-950/20 p-6 sm:p-7 shadow-2xl">
+        <section className="rounded-2xl sm:rounded-3xl border border-slate-800/90 bg-gradient-to-br from-slate-950 via-[#080d14] to-cyan-950/20 p-4 sm:p-7 shadow-2xl">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -680,7 +680,7 @@ export const CivilizationHubPage: React.FC = () => {
                 )}
               </div>
 
-              <h1 className="font-chakra text-3xl sm:text-5xl font-bold text-white tracking-tight">
+              <h1 className="font-chakra text-3xl sm:text-5xl font-bold text-white tracking-tight break-words">
                 Civilization Command Hub
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
@@ -689,7 +689,7 @@ export const CivilizationHubPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => navigate('/world')}

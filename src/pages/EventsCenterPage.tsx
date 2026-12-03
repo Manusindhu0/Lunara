@@ -550,19 +550,19 @@ export const EventsCenterPage: React.FC = () => {
   const registerUrl = buildAuthRedirectUrl('/register', '/events');
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200">
       <ColonySubpageNav titleBadge="PHASE 6 // EVENTS CENTER" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
         {/* Hero Header */}
-        <section className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-slate-950 via-[#070b12] to-cyan-950/20 p-5 sm:p-7">
+        <section className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-slate-950 via-[#070b12] to-cyan-950/20 p-4 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.24em] text-cyan-400">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Colony Operations / Civilization Events</span>
               </div>
-              <h1 className="font-chakra text-3xl sm:text-4xl font-bold text-white mt-1.5">
+              <h1 className="font-chakra text-3xl sm:text-4xl font-bold text-white mt-1.5 break-words">
                 Events Command Center
               </h1>
               <p className="text-sm text-slate-400 mt-1.5 max-w-2xl">
@@ -702,7 +702,7 @@ export const EventsCenterPage: React.FC = () => {
 
             {/* Search & Category Controls */}
             <div className="flex flex-wrap gap-2.5">
-              <label className="flex-1 min-w-[230px] flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-950 focus-within:border-cyan-600/80 transition-colors">
+              <label className="flex-1 min-w-0 sm:min-w-[230px] flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-slate-800 bg-slate-950 focus-within:border-cyan-600/80 transition-colors">
                 <Search className="w-4 h-4 text-slate-500 shrink-0" />
                 <input
                   value={search}
