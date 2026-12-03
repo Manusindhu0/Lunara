@@ -180,7 +180,7 @@ export const CitizenProfilePage: React.FC = () => {
 
   if (isFetching && !citizen) {
     return (
-      <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col items-center justify-center p-6 font-mono">
+      <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col items-center justify-center p-6 font-mono">
         <div className="max-w-sm w-full bg-slate-950 border border-slate-800 rounded-2xl p-8 text-center shadow-2xl">
           <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin mx-auto mb-3" />
           <div className="font-chakra text-lg font-bold text-white">
@@ -196,7 +196,7 @@ export const CitizenProfilePage: React.FC = () => {
 
   if (!citizen) {
     return (
-      <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col items-center justify-center p-6 font-mono">
+      <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col items-center justify-center p-6 font-mono">
         <div className="max-w-md w-full bg-slate-950 border border-slate-800 rounded-2xl p-8 text-center shadow-2xl">
           <div className="w-16 h-16 rounded-2xl bg-rose-950/60 border border-rose-800/80 flex items-center justify-center mx-auto mb-4 text-rose-400">
             <Shield className="w-8 h-8" />
@@ -228,7 +228,7 @@ export const CitizenProfilePage: React.FC = () => {
   const progressPercent = Math.min(100, Math.max(0, ((citizen.xp - currentLevelBaseXp) / 100) * 100));
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans pb-16 select-text">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans pb-16 select-text">
       {/* Top Navigation */}
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-6 py-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-4">

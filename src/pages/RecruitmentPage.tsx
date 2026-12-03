@@ -237,7 +237,7 @@ export const RecruitmentPage: React.FC = () => {
     : 1;
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans pb-16">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans pb-16">
       <ColonySubpageNav titleBadge="PHASE 5 // RECRUITMENT COMMAND" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">

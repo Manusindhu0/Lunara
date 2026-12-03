@@ -91,7 +91,7 @@ export const WorldPage: React.FC = () => {
   }, [searchParams, citizens, focusCitizen, getCitizenById, fetchCitizenById]);
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#05070a]">
+    <main className="relative w-full h-[100dvh] overflow-hidden bg-[#05070a]">
       {/* 3D Lunar Colony Interactive Canvas */}
       <ColonyScene />
 

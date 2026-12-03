@@ -96,7 +96,7 @@ export const LeaderboardPage: React.FC = () => {
   }, [loadLeaderboard]);
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
       <ColonySubpageNav titleBadge="PHASE 4 // LEADERBOARD" />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">

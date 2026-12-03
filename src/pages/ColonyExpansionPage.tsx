@@ -137,7 +137,7 @@ export const ColonyExpansionPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
       <ColonySubpageNav titleBadge="PHASE 4 // EXPANSION & CIVILIZATION" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">

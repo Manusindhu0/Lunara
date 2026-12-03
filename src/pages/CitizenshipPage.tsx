@@ -453,7 +453,7 @@ export const CitizenshipPage: React.FC = () => {
   const verifyUrl = buildAuthRedirectUrl('/verify-email', '/citizenship');
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text relative">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text relative">
       {/* Subtle orbital ambient lighting */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-44 left-1/2 -translate-x-1/2 w-[760px] h-[360px] rounded-full bg-cyan-500/[0.06] blur-3xl" />

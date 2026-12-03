@@ -145,7 +145,7 @@ export const JoinPage: React.FC = () => {
   const chosenDeptInfo = DEPARTMENTS[department];
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-6 py-4 flex items-center justify-between gap-4">
         <button

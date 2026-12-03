@@ -24,7 +24,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text relative">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text relative">
       {/* Subtle lunar horizon ambient lighting */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-cyan-500/[0.06] blur-3xl" />

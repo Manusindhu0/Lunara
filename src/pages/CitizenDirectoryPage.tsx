@@ -152,7 +152,7 @@ export const CitizenDirectoryPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex flex-col font-sans select-text">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-xl border-b border-slate-800/80 px-6 py-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">

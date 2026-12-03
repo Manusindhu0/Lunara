@@ -64,7 +64,7 @@ export const TopBar: React.FC = () => {
           title="Return to Colony Overview"
         >
           {/* Futuristic Hexagonal Lunar Logo */}
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center relative overflow-hidden shadow-inner group-hover:border-cyan-500/60 transition-colors">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center relative overflow-hidden shadow-inner group-hover:border-cyan-500/60 transition-colors">
             <div className="w-5 h-5 rounded-full border-2 border-slate-300 relative">
               <div className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
             </div>

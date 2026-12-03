@@ -125,7 +125,7 @@ export const AdminPage: React.FC = () => {
 
   if (user?.role !== 'ADMIN') {
     return (
-      <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+      <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
         <ColonySubpageNav titleBadge="RESTRICTED // COMMAND" />
         <main className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-rose-950/70 border border-rose-800 flex items-center justify-center mx-auto text-rose-400">
@@ -248,7 +248,7 @@ export const AdminPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
       <ColonySubpageNav titleBadge="PHASE 4 // COMMAND ADMIN" />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">

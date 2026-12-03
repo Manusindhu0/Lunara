@@ -222,7 +222,7 @@ export const ActivityPage: React.FC = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
+    <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-200 font-sans">
       <ColonySubpageNav titleBadge="PHASE 6 // LIVE ACTIVITY STREAM" />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">

@@ -20,7 +20,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   if (isLoading) {
     return (
-      <div className="h-screen overflow-y-auto bg-[#05070a] text-slate-100 flex items-center justify-center px-6">
+      <div className="h-[100dvh] overflow-y-auto bg-[#05070a] text-slate-100 flex items-center justify-center px-6">
         <div className="bg-slate-950/90 border border-slate-800/90 rounded-2xl px-8 py-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs w-full text-center">
           <div className="w-11 h-11 rounded-xl bg-slate-900 border border-cyan-500/40 flex items-center justify-center">
             <Shield className="w-5 h-5 text-cyan-400 animate-pulse" />
