@@ -16,6 +16,7 @@ export const ColonyScene: React.FC = () => {
     <div className="absolute inset-0 w-full h-full bg-[#05070a]">
       <Canvas
         camera={{ position: [0, 140, 200], fov: 42, near: 0.5, far: 1800 }}
+        style={{ touchAction: 'none' }}
         shadows
         gl={{
           antialias: true,
