@@ -3,18 +3,152 @@ import { useNavigate } from 'react-router-dom';
 import {
   X,
   AlertTriangle,
-  CheckCircle,
-  Info,
-  Radio,
+  Award,
   Bell,
+  Building2,
+  CalendarCheck,
+  CalendarPlus,
   CheckCheck,
+  CheckCircle,
+  Clock,
   ExternalLink,
+  Flame,
+  Hammer,
+  Info,
+  Megaphone,
+  Radio,
   RefreshCw,
+  Sparkles,
+  Target,
+  Trophy,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useColony } from '../../context/ColonyContext';
+import { useOptionalRealtime, useRealtimeEvent } from '../../context/RealtimeContext';
 import { phase5Api } from '../../lib/phase5Api';
 import type { NotificationDTO } from '../../types/phase5';
+import type { Phase6NotificationDTO } from '../../types/phase6';
+
+type AnyNotificationDTO = NotificationDTO | Phase6NotificationDTO;
+
+interface NotificationVisualMeta {
+  label: string;
+  badgeClass: string;
+  iconColor: string;
+  Icon: React.FC<{ className?: string }>;
+}
+
+const NOTIFICATION_VISUALS: Record<string, NotificationVisualMeta> = {
+  EVENT_INVITATION: {
+    label: 'EVENT INVITE',
+    badgeClass: 'bg-cyan-950/80 border-cyan-700/70 text-cyan-300',
+    iconColor: 'text-cyan-400',
+    Icon: CalendarPlus,
+  },
+  EVENT_REGISTRATION: {
+    label: 'REGISTERED',
+    badgeClass: 'bg-emerald-950/80 border-emerald-700/70 text-emerald-300',
+    iconColor: 'text-emerald-400',
+    Icon: CalendarCheck,
+  },
+  EVENT_STARTING_SOON: {
+    label: 'STARTING SOON',
+    badgeClass: 'bg-amber-950/80 border-amber-700/70 text-amber-300',
+    iconColor: 'text-amber-400',
+    Icon: Clock,
+  },
+  EVENT_STARTED: {
+    label: 'EVENT LIVE',
+    badgeClass: 'bg-emerald-950/90 border-emerald-600/80 text-emerald-300',
+    iconColor: 'text-emerald-400',
+    Icon: Flame,
+  },
+  EVENT_MILESTONE: {
+    label: 'EVENT MILESTONE',
+    badgeClass: 'bg-amber-950/80 border-amber-700/70 text-amber-300',
+    iconColor: 'text-amber-400',
+    Icon: Sparkles,
+  },
+  EVENT_COMPLETED: {
+    label: 'EVENT COMPLETE',
+    badgeClass: 'bg-indigo-950/80 border-indigo-700/70 text-indigo-300',
+    iconColor: 'text-indigo-400',
+    Icon: Trophy,
+  },
+  DEPARTMENT_ANNOUNCEMENT: {
+    label: 'DEPARTMENT',
+    badgeClass: 'bg-cyan-950/80 border-cyan-700/70 text-cyan-300',
+    iconColor: 'text-cyan-400',
+    Icon: Building2,
+  },
+  COLONY_PROJECT_MILESTONE: {
+    label: 'PROJECT MILESTONE',
+    badgeClass: 'bg-amber-950/80 border-amber-700/70 text-amber-300',
+    iconColor: 'text-amber-400',
+    Icon: Hammer,
+  },
+  CIVILIZATION_ANNOUNCEMENT: {
+    label: 'CIV BROADCAST',
+    badgeClass: 'bg-purple-950/80 border-purple-700/70 text-purple-300',
+    iconColor: 'text-purple-400',
+    Icon: Megaphone,
+  },
+  MISSION_UPDATE: {
+    label: 'MISSION UPDATE',
+    badgeClass: 'bg-cyan-950/80 border-cyan-700/70 text-cyan-300',
+    iconColor: 'text-cyan-400',
+    Icon: Target,
+  },
+  REFERRAL_REGISTERED: {
+    label: 'RECRUITMENT',
+    badgeClass: 'bg-emerald-950/80 border-emerald-800/70 text-emerald-300',
+    iconColor: 'text-emerald-400',
+    Icon: UserPlus,
+  },
+  REFERRAL_VERIFIED: {
+    label: 'RECRUIT VERIFIED',
+    badgeClass: 'bg-emerald-950/80 border-emerald-800/70 text-emerald-300',
+    iconColor: 'text-emerald-400',
+    Icon: UserPlus,
+  },
+  REFERRAL_QUALIFIED: {
+    label: 'QUALIFIED RECRUIT',
+    badgeClass: 'bg-emerald-950/80 border-emerald-800/70 text-emerald-300',
+    iconColor: 'text-emerald-400',
+    Icon: Award,
+  },
+  RECRUITMENT_REWARD: {
+    label: 'REWARD',
+    badgeClass: 'bg-amber-950/80 border-amber-800/70 text-amber-300',
+    iconColor: 'text-amber-400',
+    Icon: Award,
+  },
+  RECRUITMENT_ACHIEVEMENT: {
+    label: 'ACHIEVEMENT',
+    badgeClass: 'bg-amber-950/80 border-amber-800/70 text-amber-300',
+    iconColor: 'text-amber-400',
+    Icon: Trophy,
+  },
+  RECRUITMENT_LEVEL_UP: {
+    label: 'RANK UP',
+    badgeClass: 'bg-indigo-950/80 border-indigo-800/70 text-indigo-300',
+    iconColor: 'text-indigo-400',
+    Icon: Sparkles,
+  },
+  RECRUITMENT_LEADERBOARD: {
+    label: 'LEADERBOARD',
+    badgeClass: 'bg-indigo-950/80 border-indigo-800/70 text-indigo-300',
+    iconColor: 'text-indigo-400',
+    Icon: Trophy,
+  },
+  SYSTEM: {
+    label: 'SYSTEM',
+    badgeClass: 'bg-slate-900 border-slate-700 text-slate-300',
+    iconColor: 'text-cyan-400',
+    Icon: Bell,
+  },
+};
 
 const TELEMETRY_ALERTS = [
   {
@@ -44,8 +178,9 @@ export const NotificationsModal: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { isNotificationsOpen, setIsNotificationsOpen } = useColony();
+  const realtime = useOptionalRealtime();
 
-  const [notifications, setNotifications] = useState<NotificationDTO[]>([]);
+  const [notifications, setNotifications] = useState<AnyNotificationDTO[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
@@ -57,15 +192,16 @@ export const NotificationsModal: React.FC = () => {
     }
     setLoading(true);
     try {
-      const res = await phase5Api.listNotifications({ limit: 20 });
+      const res = await phase5Api.listNotifications({ limit: 25 });
       setNotifications(res.notifications);
       setUnreadCount(res.unreadCount);
+      realtime?.resetUnreadNotificationsDelta();
     } catch {
       // Ignore transient errors
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, realtime]);
 
   useEffect(() => {
     if (isNotificationsOpen) {
@@ -73,9 +209,20 @@ export const NotificationsModal: React.FC = () => {
     }
   }, [isNotificationsOpen, loadNotifications]);
 
+  // Live-prepend incoming SSE 'notification' events
+  useRealtimeEvent('notification', (incoming) => {
+    setNotifications((prev) => {
+      if (prev.some((n) => n.id === incoming.id)) return prev;
+      return [incoming, ...prev].slice(0, 30);
+    });
+    if (!incoming.isRead) {
+      setUnreadCount((c) => c + 1);
+    }
+  });
+
   if (!isNotificationsOpen) return null;
 
-  const handleMarkRead = async (item: NotificationDTO) => {
+  const handleMarkRead = async (item: AnyNotificationDTO) => {
     if (!item.isRead) {
       try {
         await phase5Api.markNotificationRead(item.id);
@@ -98,6 +245,7 @@ export const NotificationsModal: React.FC = () => {
       await phase5Api.markAllNotificationsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
+      realtime?.resetUnreadNotificationsDelta();
     } catch {
       // Ignore
     }
@@ -118,6 +266,12 @@ export const NotificationsModal: React.FC = () => {
                 {unreadCount} NEW
               </span>
             )}
+            {realtime?.isConnected && (
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-800/60 text-[9px] font-mono text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                LIVE
+              </span>
+            )}
           </div>
           <button
             onClick={() => setIsNotificationsOpen(false)}
@@ -134,7 +288,7 @@ export const NotificationsModal: React.FC = () => {
               <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 uppercase">
                 <span className="flex items-center gap-1.5 text-cyan-300 font-bold">
                   <Bell className="w-3.5 h-3.5" />
-                  Personal Citizen & Recruitment Alerts
+                  Personal Citizen, Event & Mission Alerts
                 </span>
                 {unreadCount > 0 && (
                   <button
@@ -155,46 +309,63 @@ export const NotificationsModal: React.FC = () => {
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 text-xs font-mono text-slate-500">
-                  No personal recruitment or progression notifications yet.
+                  No personal event, mission, or recruitment notifications yet.
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {notifications.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => void handleMarkRead(item)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
-                        item.isRead
-                          ? 'bg-slate-900/40 border-slate-800/80 opacity-75'
-                          : 'bg-cyan-950/30 border-cyan-700/60 hover:border-cyan-500/80'
-                      }`}
-                    >
-                      <div className="mt-0.5 shrink-0">
-                        <CheckCircle
-                          className={`w-4 h-4 ${
-                            item.isRead ? 'text-slate-500' : 'text-cyan-400'
-                          }`}
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-xs font-mono font-bold text-white truncate">
-                            {item.title}
-                          </h4>
-                          <span className="text-[10px] font-mono text-slate-500 shrink-0">
-                            {new Date(item.createdAt).toLocaleDateString()}
-                          </span>
+                  {notifications.map((item) => {
+                    const visual = NOTIFICATION_VISUALS[item.type] ?? {
+                      label: item.type.replace(/_/g, ' '),
+                      badgeClass: 'bg-slate-900 border-slate-700 text-slate-300',
+                      iconColor: item.isRead ? 'text-slate-500' : 'text-cyan-400',
+                      Icon: CheckCircle,
+                    };
+                    const ItemIcon = visual.Icon;
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => void handleMarkRead(item)}
+                        className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
+                          item.isRead
+                            ? 'bg-slate-900/40 border-slate-800/80 opacity-75'
+                            : 'bg-cyan-950/30 border-cyan-700/60 hover:border-cyan-500/80'
+                        }`}
+                      >
+                        <div className="mt-0.5 shrink-0">
+                          <ItemIcon
+                            className={`w-4 h-4 ${
+                              item.isRead ? 'text-slate-500' : visual.iconColor
+                            }`}
+                          />
                         </div>
-                        <p className="text-xs text-slate-300 mt-1 font-sans leading-relaxed">
-                          {item.message}
-                        </p>
-                      </div>
-                      {item.actionUrl && (
-                        <ExternalLink className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                      )}
-                    </button>
-                  ))}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={`px-1.5 py-0.5 rounded border text-[9px] font-mono font-bold uppercase shrink-0 ${visual.badgeClass}`}
+                              >
+                                {visual.label}
+                              </span>
+                              <h4 className="text-xs font-mono font-bold text-white truncate">
+                                {item.title}
+                              </h4>
+                            </div>
+                            <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                              {new Date(item.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-300 mt-1 font-sans leading-relaxed">
+                            {item.message}
+                          </p>
+                        </div>
+                        {item.actionUrl && (
+                          <ExternalLink className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

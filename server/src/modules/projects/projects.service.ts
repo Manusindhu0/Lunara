@@ -16,6 +16,7 @@ import { achievementService } from '../achievements/achievements.service';
 import { activityService } from '../activity/activity.service';
 import { civilizationService } from '../civilization/civilization.service';
 import { rewardService } from '../progression/reward.service';
+import { sseManager } from '../sse/sse.manager';
 
 export const CONTRIBUTION_POINTS_PER_CC = 10;
 
@@ -209,7 +210,9 @@ export const projectsService = {
     citizenInternalId: string,
     input: z.infer<typeof contributeProjectSchema>
   ) {
-    return prisma.$transaction(async (tx) => {
+    let crossedMilestones: number[] = [];
+
+    const result = await prisma.$transaction(async (tx) => {
       const citizen = await tx.citizen.findUnique({ where: { id: citizenInternalId } });
       if (!citizen) {
         throw new ForbiddenError('LUNAR citizenship required', 'CITIZENSHIP_REQUIRED');
@@ -318,6 +321,15 @@ export const projectsService = {
 
       const nextCurrent = project.currentContribution + addedPoints;
       const completedNow = nextCurrent >= project.requiredContribution;
+      const prevPct =
+        project.requiredContribution > 0
+          ? Math.floor((project.currentContribution / project.requiredContribution) * 100)
+          : 100;
+      const nextPct =
+        project.requiredContribution > 0
+          ? Math.min(100, Math.floor((nextCurrent / project.requiredContribution) * 100))
+          : 100;
+      crossedMilestones = [25, 50, 75, 100].filter((m) => prevPct < m && nextPct >= m);
 
       await tx.colonyProject.update({
         where: { id: project.id },
@@ -341,6 +353,19 @@ export const projectsService = {
         description: `Invested ${actualCcSpend} CC into ${project.title} (+${xpEarned} XP).`,
         metadata: { addedPoints, ccSpent: actualCcSpend, xpEarned },
       });
+
+      for (const milestone of crossedMilestones.filter((m) => m < 100)) {
+        await activityService.recordEvent(tx, {
+          eventType: 'PROJECT_CONTRIBUTION',
+          citizenId: citizen.id,
+          projectId: project.id,
+          departmentId: project.departmentId,
+          districtId: project.districtId,
+          title: `${project.projectCode} reached ${milestone}% completion`,
+          description: `${project.title} in ${project.districtId} District crossed the ${milestone}% construction milestone.`,
+          metadata: { milestone, currentProgress: nextCurrent, targetProgress: project.requiredContribution },
+        });
+      }
 
       let completionBonusXp = 0;
       let completionBonusCc = 0;
@@ -400,6 +425,38 @@ export const projectsService = {
         unlockedAchievements: unlocked.map((a) => ({ id: a.id, name: a.name })),
       };
     });
+
+    const p = result.project;
+    sseManager.broadcast({
+      event: 'project_progress',
+      data: {
+        projectId: p.id,
+        projectCode: p.projectCode,
+        title: p.title,
+        districtId: p.districtId,
+        currentProgress: p.currentContribution,
+        targetProgress: p.requiredContribution,
+        percentage: p.progressPercent,
+      },
+    });
+
+    for (const milestone of crossedMilestones) {
+      sseManager.broadcast({
+        event: 'project_milestone',
+        data: {
+          projectId: p.id,
+          projectCode: p.projectCode,
+          title: p.title,
+          districtId: p.districtId,
+          milestone,
+          currentProgress: p.currentContribution,
+          targetProgress: p.requiredContribution,
+          percentage: p.progressPercent,
+        },
+      });
+    }
+
+    return result;
   },
 
   async createProjectAsAdmin(

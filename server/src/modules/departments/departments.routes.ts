@@ -19,10 +19,26 @@ departmentsRouter.get(
 );
 
 departmentsRouter.get(
+  '/competition',
+  asyncHandler(async (_req, res) => {
+    const competition = await departmentsService.getDepartmentCompetition();
+    res.json(competition);
+  })
+);
+
+departmentsRouter.get(
   '/:slug/overview',
   asyncHandler(async (req, res) => {
     const overview = await departmentsService.getDepartmentOverview(String(req.params.slug));
     res.json({ overview });
+  })
+);
+
+departmentsRouter.get(
+  '/:slug/activity',
+  asyncHandler(async (req, res) => {
+    const activity = await departmentsService.getDepartmentActivity(String(req.params.slug));
+    res.json({ activity });
   })
 );
 

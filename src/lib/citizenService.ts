@@ -897,6 +897,16 @@ export function normalizeApiCitizen(raw: unknown): Citizen {
       : {};
 
   const rawAchievements = Array.isArray(obj.achievements) ? obj.achievements : [];
+  const rawPresence =
+    obj.presence && typeof obj.presence === 'object'
+      ? (obj.presence as Record<string, unknown>)
+      : null;
+  const presenceStatus =
+    rawPresence?.status === 'ONLINE' ||
+    rawPresence?.status === 'RECENTLY_ACTIVE' ||
+    rawPresence?.status === 'OFFLINE'
+      ? rawPresence.status
+      : undefined;
 
   return {
     _internalId: typeof obj._internalId === 'string' ? obj._internalId : undefined,
@@ -945,6 +955,15 @@ export function normalizeApiCitizen(raw: unknown): Citizen {
       evaSessions: Number(rawStats.evaSessions ?? obj.evaSessions ?? 0),
       discoveryCount: Number(rawStats.discoveryCount ?? obj.discoveryCount ?? 0),
     },
+    ...(presenceStatus
+      ? {
+          presence: {
+            status: presenceStatus,
+            lastSeenAt:
+              typeof rawPresence?.lastSeenAt === 'string' ? rawPresence.lastSeenAt : null,
+          },
+        }
+      : {}),
   };
 }
 

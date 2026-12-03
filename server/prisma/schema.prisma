@@ -117,6 +117,13 @@ enum ActivityEventType {
   REFERRAL_QUALIFIED
   RECRUITMENT_MILESTONE
   RECRUITMENT_LEVEL_UP
+  EVENT_CREATED
+  EVENT_STARTED
+  EVENT_REGISTERED
+  EVENT_CONTRIBUTION
+  EVENT_OBJECTIVE_COMPLETED
+  EVENT_COMPLETED
+  ANNOUNCEMENT_PUBLISHED
 }
 
 // ============================================================
@@ -141,6 +148,16 @@ enum NotificationType {
   RECRUITMENT_LEVEL_UP
   RECRUITMENT_LEADERBOARD
   SYSTEM
+  EVENT_INVITATION
+  EVENT_REGISTRATION
+  EVENT_STARTING_SOON
+  EVENT_STARTED
+  EVENT_MILESTONE
+  EVENT_COMPLETED
+  DEPARTMENT_ANNOUNCEMENT
+  COLONY_PROJECT_MILESTONE
+  CIVILIZATION_ANNOUNCEMENT
+  MISSION_UPDATE
 }
 
 // ============================================================
@@ -175,6 +192,10 @@ model User {
   // Phase 5 relations
   referralRecord           Referral?            @relation("ReferredUser")
   notifications            Notification[]
+
+  // Phase 6 relations
+  createdEvents            CivilizationEvent[]  @relation("EventCreator")
+  announcements            CivilizationAnnouncement[] @relation("AnnouncementAuthor")
 }
 
 model Session {
@@ -303,6 +324,14 @@ model Citizen {
   referredBy            Referral?                   @relation("ReferredCitizen")
   recruitmentMilestones RecruitmentMilestoneClaim[]
   notifications         Notification[]
+
+  // Phase 6 relations
+  hostedEvents          CivilizationEvent[]         @relation("EventHost")
+  eventRegistrations    EventRegistration[]
+  eventContributions    EventContribution[]
+  eventRewards          EventReward[]
+  presence              CitizenPresence?
+  eventDiscussions      EventDiscussionMessage[]
 
   @@index([departmentId])
   @@index([districtId])
@@ -589,16 +618,18 @@ model RewardTransaction {
   project         ColonyProject?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
   contributionId  String?
   contribution    Contribution?         @relation(fields: [contributionId], references: [id], onDelete: SetNull)
-  referralId      String?
-  referral        Referral?             @relation(fields: [referralId], references: [id], onDelete: SetNull)
-  createdByUserId String?
-  createdBy       User?                 @relation("RewardCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
-  createdAt       DateTime              @default(now())
+  referralId          String?
+  referral            Referral?             @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  civilizationEventId String?
+  createdByUserId     String?
+  createdBy           User?                 @relation("RewardCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt           DateTime              @default(now())
 
   @@index([citizenId, createdAt])
   @@index([missionId])
   @@index([projectId])
   @@index([referralId])
+  @@index([civilizationEventId])
 }
 
 model DistrictDevelopment {
@@ -625,21 +656,22 @@ model CivilizationProgress {
 }
 
 model ActivityEvent {
-  id           String            @id @default(uuid())
-  eventType    ActivityEventType
-  citizenId    String?
-  citizen      Citizen?          @relation(fields: [citizenId], references: [id], onDelete: SetNull)
-  missionId    String?
-  mission      Mission?          @relation(fields: [missionId], references: [id], onDelete: SetNull)
-  projectId    String?
-  project      ColonyProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  departmentId String?
-  department   Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  districtId   String?
-  title        String
-  description  String
-  metadata     Json?
-  createdAt    DateTime          @default(now())
+  id                   String            @id @default(uuid())
+  eventType            ActivityEventType
+  citizenId            String?
+  citizen              Citizen?          @relation(fields: [citizenId], references: [id], onDelete: SetNull)
+  missionId            String?
+  mission              Mission?          @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  projectId            String?
+  project              ColonyProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  departmentId         String?
+  department           Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  districtId           String?
+  title                String
+  description          String
+  metadata             Json?
+  civilizationEventId  String?
+  createdAt            DateTime          @default(now())
 
   @@index([createdAt])
   @@index([eventType])
@@ -770,4 +802,196 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@index([citizenId, createdAt])
+}
+
+// ============================================================
+// Phase 6 Enums: Events, Presence & Announcements
+// ============================================================
+
+enum EventCategory {
+  EXPLORATION
+  ENGINEERING
+  BIOSCIENCE
+  RESEARCH
+  SECURITY
+  COMMUNICATIONS
+  COMMUNITY
+  CIVILIZATION
+}
+
+enum EventStatus {
+  DRAFT
+  SCHEDULED
+  REGISTRATION_OPEN
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  WAITLISTED
+  CANCELLED
+  ATTENDED
+}
+
+enum ContributionValidationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum PresenceStatus {
+  ONLINE
+  AWAY
+  OFFLINE
+}
+
+// ============================================================
+// Phase 6 Models: Civilization Events, Presence & Announcements
+// ============================================================
+
+model CivilizationEvent {
+  id                       String        @id @default(uuid())
+  title                    String
+  slug                     String        @unique
+  description              String
+  coverImageUrl            String?
+  category                 EventCategory
+  hostCitizenId            String?
+  hostCitizen              Citizen?      @relation("EventHost", fields: [hostCitizenId], references: [id], onDelete: SetNull)
+  status                   EventStatus   @default(DRAFT)
+  startsAt                 DateTime
+  endsAt                   DateTime
+  registrationDeadline     DateTime?
+  minParticipants          Int?
+  maxParticipants          Int?
+  participationRequirements String?
+  xpReward                 Int           @default(0)
+  ccReward                 Int           @default(0)
+  createdByUserId          String?
+  createdBy                User?         @relation("EventCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
+
+  objectives       EventObjective[]
+  registrations    EventRegistration[]
+  contributions    EventContribution[]
+  rewards          EventReward[]
+  discussionMessages EventDiscussionMessage[]
+
+  @@index([status])
+  @@index([category])
+  @@index([startsAt])
+}
+
+model EventObjective {
+  id            String             @id @default(uuid())
+  eventId       String
+  event         CivilizationEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  objectiveType String
+  targetCount   Int
+  currentCount  Int                @default(0)
+  isCompleted   Boolean            @default(false)
+  completedAt   DateTime?
+  sortOrder     Int                @default(0)
+
+  contributions EventContribution[]
+
+  @@index([eventId])
+}
+
+model EventRegistration {
+  id           String             @id @default(uuid())
+  eventId      String
+  event        CivilizationEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  citizenId    String
+  citizen      Citizen            @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  status       RegistrationStatus @default(REGISTERED)
+  registeredAt DateTime           @default(now())
+  cancelledAt  DateTime?
+
+  @@unique([eventId, citizenId])
+}
+
+model EventContribution {
+  id                 String                       @id @default(uuid())
+  eventId            String
+  event              CivilizationEvent            @relation(fields: [eventId], references: [id])
+  objectiveId        String
+  objective          EventObjective               @relation(fields: [objectiveId], references: [id])
+  citizenId          String
+  citizen            Citizen                      @relation(fields: [citizenId], references: [id])
+  quantity           Int                          @default(1)
+  contributionType   String
+  validationStatus   ContributionValidationStatus @default(PENDING)
+  notes              String?
+  createdAt          DateTime                     @default(now())
+
+  @@index([eventId, citizenId])
+  @@index([objectiveId])
+}
+
+model EventReward {
+  id              String            @id @default(uuid())
+  eventId         String
+  event           CivilizationEvent @relation(fields: [eventId], references: [id])
+  citizenId       String
+  citizen         Citizen           @relation(fields: [citizenId], references: [id])
+  rewardType      String
+  xpAmount        Int               @default(0)
+  ccAmount        Int               @default(0)
+  achievementSlug String?
+  reason          String
+  issuedAt        DateTime          @default(now())
+  idempotencyKey  String            @unique
+
+  @@index([eventId, citizenId])
+}
+
+model CitizenPresence {
+  id           String        @id @default(uuid())
+  citizenId    String        @unique
+  citizen      Citizen       @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  status       PresenceStatus @default(OFFLINE)
+  lastSeenAt   DateTime      @default(now())
+  sessionCount Int           @default(0)
+  updatedAt    DateTime      @updatedAt
+
+  @@index([status])
+}
+
+model CivilizationAnnouncement {
+  id            String    @id @default(uuid())
+  title         String
+  body          String
+  category      String    @default("GENERAL")
+  isPinned      Boolean   @default(false)
+  publishedAt   DateTime?
+  expiresAt     DateTime?
+  authorUserId  String?
+  author        User?     @relation("AnnouncementAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([publishedAt])
+}
+
+model EventDiscussionMessage {
+  id             String            @id @default(uuid())
+  eventId        String
+  event          CivilizationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  citizenId      String
+  citizen        Citizen           @relation(fields: [citizenId], references: [id])
+  content        String
+  isAnnouncement Boolean           @default(false)
+  isPinned       Boolean           @default(false)
+  isDeleted      Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([eventId, createdAt])
 }

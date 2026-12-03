@@ -18,6 +18,7 @@ export interface GrantRewardsInput {
   projectId?: string | null;
   contributionId?: string | null;
   referralId?: string | null;
+  civilizationEventId?: string | null;
   createdByUserId?: string | null;
 }
 
@@ -86,6 +87,7 @@ export const rewardService = {
               projectId: input.projectId ?? null,
               contributionId: input.contributionId ?? null,
               referralId: input.referralId ?? null,
+              civilizationEventId: input.civilizationEventId ?? null,
               createdByUserId: input.createdByUserId ?? null,
             },
           });
@@ -118,6 +120,7 @@ export const rewardService = {
               projectId: input.projectId ?? null,
               contributionId: input.contributionId ?? null,
               referralId: input.referralId ?? null,
+              civilizationEventId: input.civilizationEventId ?? null,
               createdByUserId: input.createdByUserId ?? null,
             },
           });

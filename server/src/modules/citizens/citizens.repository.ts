@@ -4,6 +4,7 @@ import type { CitizenWithRelations } from './citizens.schemas';
 
 const CITIZEN_RELATIONS_INCLUDE = {
   department: true,
+  presence: true,
   achievements: {
     include: {
       achievement: true,

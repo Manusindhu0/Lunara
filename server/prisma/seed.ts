@@ -357,6 +357,47 @@ const ACHIEVEMENTS = [
     conditionType: 'RECRUITMENT_DEPARTMENTS',
     conditionTarget: 3,
   },
+  // Phase 6 additions — Civilization Events Achievements
+  {
+    slug: 'EVENT_PIONEER',
+    name: 'Event Pioneer',
+    description: 'Participated in an official LUNAR civilization event.',
+    icon: 'Calendar',
+    rarity: 'common',
+    category: 'Events',
+    conditionType: 'EVENT_PARTICIPATION',
+    conditionTarget: 1,
+  },
+  {
+    slug: 'COLLECTIVE_VANGUARD',
+    name: 'Collective Vanguard',
+    description: 'Contributed toward a multi-objective civilization-wide event.',
+    icon: 'Flame',
+    rarity: 'rare',
+    category: 'Events',
+    conditionType: 'EVENT_CONTRIBUTION',
+    conditionTarget: 50,
+  },
+  {
+    slug: 'DEPARTMENT_CHAMPION',
+    name: 'Department Champion',
+    description: 'Led your department to top ranking in a colony event competition.',
+    icon: 'Trophy',
+    rarity: 'epic',
+    category: 'Events',
+    conditionType: 'EVENT_DEPARTMENT_WIN',
+    conditionTarget: 1,
+  },
+  {
+    slug: 'EXPANSION_BUILDER',
+    name: 'Expansion Builder',
+    description: 'Contributed to Lunar Expansion Week infrastructure and energy objectives.',
+    icon: 'Building2',
+    rarity: 'epic',
+    category: 'Events',
+    conditionType: 'EVENT_EXPANSION',
+    conditionTarget: 1,
+  },
 ];
 
 const DISTRICTS_INITIAL = [
@@ -970,8 +1011,359 @@ async function main() {
     }
   }
 
+  // ============================================================
+  // Phase 6 Seed Data: Civilization Events & Announcements
+  // ============================================================
+  const nowMs = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  const SEED_EVENTS = [
+    {
+      slug: 'lunar-expansion-week',
+      title: 'Lunar Expansion Week',
+      description:
+        'Colony-wide coordinated infrastructure, energy, and telemetry sprint to expand Selenia Prime outer habitats and power grid capacity.',
+      category: 'CIVILIZATION' as const,
+      status: 'LIVE' as const,
+      startsAt: new Date(nowMs - 2 * dayMs),
+      endsAt: new Date(nowMs + 5 * dayMs),
+      registrationDeadline: new Date(nowMs + 4 * dayMs),
+      minParticipants: 5,
+      maxParticipants: 250,
+      participationRequirements: 'Open to all verified LUNAR citizens across every department.',
+      xpReward: 500,
+      ccReward: 250,
+      objectives: [
+        {
+          title: 'Regolith & Habitat Prefab Delivery',
+          description: 'Fabricate and deliver structural regolith panels to outer dome sectors.',
+          objectiveType: 'INFRASTRUCTURE',
+          targetCount: 500,
+          currentCount: 215,
+          isCompleted: false,
+          sortOrder: 1,
+        },
+        {
+          title: 'Orbital Solar Array Calibration',
+          description: 'Calibrate collector mirrors and storage inverters for peak lunar noon.',
+          objectiveType: 'ENERGY',
+          targetCount: 300,
+          currentCount: 140,
+          isCompleted: false,
+          sortOrder: 2,
+        },
+        {
+          title: 'Deep-Crater Telemetry Sweeps',
+          description: 'Map permanently shadowed crater rims for relay placement.',
+          objectiveType: 'RESEARCH',
+          targetCount: 200,
+          currentCount: 95,
+          isCompleted: false,
+          sortOrder: 3,
+        },
+      ],
+    },
+    {
+      slug: 'tycho-subsurface-survey',
+      title: 'Tycho Subsurface Ice Survey',
+      description:
+        'Joint Exploration and Research expedition mapping subsurface water-ice veins along the northern Tycho rim.',
+      category: 'EXPLORATION' as const,
+      status: 'REGISTRATION_OPEN' as const,
+      startsAt: new Date(nowMs + 3 * dayMs),
+      endsAt: new Date(nowMs + 6 * dayMs),
+      registrationDeadline: new Date(nowMs + 2 * dayMs),
+      minParticipants: 4,
+      maxParticipants: 60,
+      participationRequirements: 'EVA orientation completed; Research and Exploration priority.',
+      xpReward: 350,
+      ccReward: 175,
+      objectives: [
+        {
+          title: 'Core Drill Sample Extractions',
+          description: 'Extract and catalog volatile-rich core samples.',
+          objectiveType: 'EXPLORATION',
+          targetCount: 150,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 1,
+        },
+        {
+          title: 'Cryo-Spectrometer Analysis Logs',
+          description: 'Verify isotope ratios and ice purity metrics.',
+          objectiveType: 'RESEARCH',
+          targetCount: 100,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 2,
+        },
+      ],
+    },
+    {
+      slug: 'biosphere-hydroponic-surge',
+      title: 'Biosphere Hydroponic Surge',
+      description:
+        'Scale vertical aeroponic bays in Arcadia Biosphere to boost colony oxygen cycling and fresh crop reserves.',
+      category: 'BIOSCIENCE' as const,
+      status: 'REGISTRATION_OPEN' as const,
+      startsAt: new Date(nowMs + 7 * dayMs),
+      endsAt: new Date(nowMs + 10 * dayMs),
+      registrationDeadline: new Date(nowMs + 6 * dayMs),
+      minParticipants: 3,
+      maxParticipants: 50,
+      participationRequirements: 'Open to all citizens; Bioscience specialists earn bonus efficiency.',
+      xpReward: 300,
+      ccReward: 150,
+      objectives: [
+        {
+          title: 'Nutrient Bay Seeding Cycles',
+          description: 'Commission new hydroponic cultivation trays.',
+          objectiveType: 'AGRICULTURE',
+          targetCount: 120,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 1,
+        },
+        {
+          title: 'Atmospheric O2 Balance Audits',
+          description: 'Run dome bio-filter telemetry checks across shifts.',
+          objectiveType: 'BIOSCIENCE',
+          targetCount: 80,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 2,
+        },
+      ],
+    },
+    {
+      slug: 'interdepartmental-grid-challenge',
+      title: 'Interdepartmental Grid Challenge',
+      description:
+        'Department-vs-department engineering readiness competition testing load balancing and communications failover.',
+      category: 'ENGINEERING' as const,
+      status: 'UPCOMING' as const,
+      startsAt: new Date(nowMs + 12 * dayMs),
+      endsAt: new Date(nowMs + 15 * dayMs),
+      registrationDeadline: new Date(nowMs + 11 * dayMs),
+      minParticipants: 6,
+      maxParticipants: 120,
+      participationRequirements: 'All 6 colony departments compete for the weekly championship.',
+      xpReward: 450,
+      ccReward: 220,
+      objectives: [
+        {
+          title: 'Microgrid Load Balancing Runs',
+          description: 'Execute stress-test power routing across sector substations.',
+          objectiveType: 'INFRASTRUCTURE',
+          targetCount: 250,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 1,
+        },
+        {
+          title: 'Backup Relay Hardening',
+          description: 'Verify optical laser uplink failover under simulated solar storm.',
+          objectiveType: 'COMMUNICATIONS',
+          targetCount: 150,
+          currentCount: 0,
+          isCompleted: false,
+          sortOrder: 2,
+        },
+      ],
+    },
+    {
+      slug: 'founding-beacon-activation',
+      title: 'Founding Beacon Activation',
+      description:
+        'Historic colony-wide synchronization bringing the primary Earth-Moon optical uplink and surface navigation beacon online.',
+      category: 'COMMUNICATIONS' as const,
+      status: 'COMPLETED' as const,
+      startsAt: new Date(nowMs - 10 * dayMs),
+      endsAt: new Date(nowMs - 7 * dayMs),
+      registrationDeadline: new Date(nowMs - 11 * dayMs),
+      minParticipants: 3,
+      maxParticipants: 100,
+      participationRequirements: 'Founding synchronization event.',
+      xpReward: 400,
+      ccReward: 200,
+      objectives: [
+        {
+          title: 'High-Gain Earth Uplink Alignment',
+          description: 'Lock optical transceiver array onto Earth ground stations.',
+          objectiveType: 'COMMUNICATIONS',
+          targetCount: 100,
+          currentCount: 100,
+          isCompleted: true,
+          completedAt: new Date(nowMs - 7 * dayMs),
+          sortOrder: 1,
+        },
+        {
+          title: 'Emergency Telemetry Redundancy Check',
+          description: 'Validate fail-safe beacon routing across all districts.',
+          objectiveType: 'SECURITY',
+          targetCount: 60,
+          currentCount: 60,
+          isCompleted: true,
+          completedAt: new Date(nowMs - 7 * dayMs),
+          sortOrder: 2,
+        },
+      ],
+    },
+  ];
+
+  const seededEventsMap = new Map<string, { id: string; objectiveIds: string[] }>();
+
+  for (const ev of SEED_EVENTS) {
+    const existing = await prisma.civilizationEvent.findUnique({
+      where: { slug: ev.slug },
+      include: { objectives: { orderBy: { sortOrder: 'asc' } } },
+    });
+
+    if (!existing) {
+      const created = await prisma.civilizationEvent.create({
+        data: {
+          slug: ev.slug,
+          title: ev.title,
+          description: ev.description,
+          category: ev.category,
+          status: ev.status,
+          startsAt: ev.startsAt,
+          endsAt: ev.endsAt,
+          registrationDeadline: ev.registrationDeadline,
+          minParticipants: ev.minParticipants,
+          maxParticipants: ev.maxParticipants,
+          participationRequirements: ev.participationRequirements,
+          xpReward: ev.xpReward,
+          ccReward: ev.ccReward,
+          objectives: {
+            create: ev.objectives,
+          },
+        },
+        include: { objectives: { orderBy: { sortOrder: 'asc' } } },
+      });
+      seededEventsMap.set(ev.slug, {
+        id: created.id,
+        objectiveIds: created.objectives.map((o) => o.id),
+      });
+    } else {
+      let objectiveIds = existing.objectives.map((o) => o.id);
+      if (objectiveIds.length === 0 && ev.objectives.length > 0) {
+        for (const obj of ev.objectives) {
+          const createdObj = await prisma.eventObjective.create({
+            data: { eventId: existing.id, ...obj },
+          });
+          objectiveIds.push(createdObj.id);
+        }
+      }
+      seededEventsMap.set(ev.slug, { id: existing.id, objectiveIds });
+    }
+  }
+
+  // If citizens exist, populate sample registrations, contributions, and rewards for the COMPLETED event
+  const sampleCitizens = await prisma.citizen.findMany({
+    orderBy: { joinedAt: 'asc' },
+    take: 3,
+    select: { id: true },
+  });
+
+  const completedEvent = seededEventsMap.get('founding-beacon-activation');
+  if (completedEvent && sampleCitizens.length > 0 && completedEvent.objectiveIds.length > 0) {
+    for (let i = 0; i < sampleCitizens.length; i++) {
+      const citizenId = sampleCitizens[i].id;
+      await prisma.eventRegistration.upsert({
+        where: {
+          eventId_citizenId: {
+            eventId: completedEvent.id,
+            citizenId,
+          },
+        },
+        update: {},
+        create: {
+          eventId: completedEvent.id,
+          citizenId,
+          status: 'ATTENDED',
+          registeredAt: new Date(nowMs - 11 * dayMs),
+        },
+      });
+
+      const existingContribCount = await prisma.eventContribution.count({
+        where: { eventId: completedEvent.id, citizenId },
+      });
+      if (existingContribCount === 0) {
+        await prisma.eventContribution.create({
+          data: {
+            eventId: completedEvent.id,
+            objectiveId: completedEvent.objectiveIds[i % completedEvent.objectiveIds.length],
+            citizenId,
+            quantity: 35 - i * 8,
+            contributionType: 'COMMUNICATIONS',
+            validationStatus: 'ACCEPTED',
+            notes: 'Seeded historical participation record for Founding Beacon Activation.',
+            createdAt: new Date(nowMs - 8 * dayMs),
+          },
+        });
+      }
+
+      const rewardKey = `event_${completedEvent.id}_citizen_${citizenId}`;
+      await prisma.eventReward.upsert({
+        where: { idempotencyKey: rewardKey },
+        update: {},
+        create: {
+          eventId: completedEvent.id,
+          citizenId,
+          rewardType: 'EVENT_COMPLETION',
+          xpAmount: 400,
+          ccAmount: 200,
+          achievementSlug: 'EVENT_PIONEER',
+          reason: 'Completed Founding Beacon Activation',
+          idempotencyKey: rewardKey,
+          issuedAt: new Date(nowMs - 7 * dayMs),
+        },
+      });
+    }
+  }
+
+  const SEED_ANNOUNCEMENTS = [
+    {
+      title: 'Lunar Expansion Week Now Live Across All Districts',
+      body: 'All citizens are invited to register and contribute toward regolith fabrication, orbital solar calibration, and deep-crater telemetry sweeps. Completion grants 500 XP and 250 CC.',
+      category: 'CIVILIZATION',
+      isPinned: true,
+    },
+    {
+      title: 'Interdepartmental Competition Scoring Cycle Open',
+      body: 'Weekly department rankings now track verified contributions across Engineering, Bioscience, Research, Security, Communications, and Culture.',
+      category: 'COMPETITION',
+      isPinned: false,
+    },
+    {
+      title: 'Real-Time Telemetry & Presence Grid Activated',
+      body: 'Selenia Prime now broadcasts live mission updates, project milestones, event objective progress, and citizen presence across the colony network.',
+      category: 'SYSTEM',
+      isPinned: false,
+    },
+  ];
+
+  for (const ann of SEED_ANNOUNCEMENTS) {
+    const existing = await prisma.civilizationAnnouncement.findFirst({
+      where: { title: ann.title },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.civilizationAnnouncement.create({
+        data: {
+          title: ann.title,
+          body: ann.body,
+          category: ann.category,
+          isPinned: ann.isPinned,
+          publishedAt: new Date(),
+        },
+      });
+    }
+  }
+
   console.log(
-    `Seeded CitizenSequence, MissionSequence(${maxMissionNum}), ${DEPARTMENTS.length} departments, ${ACHIEVEMENTS.length} achievements, ${DISTRICTS_INITIAL.length} districts, ${SEED_PROJECTS.length} projects, and ${SEED_MISSIONS.length} missions.`
+    `Seeded CitizenSequence, MissionSequence(${maxMissionNum}), ${DEPARTMENTS.length} departments, ${ACHIEVEMENTS.length} achievements, ${DISTRICTS_INITIAL.length} districts, ${SEED_PROJECTS.length} projects, ${SEED_MISSIONS.length} missions, ${SEED_EVENTS.length} events, and ${SEED_ANNOUNCEMENTS.length} announcements.`
   );
 }
 

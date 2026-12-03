@@ -153,6 +153,10 @@ export interface Citizen {
     recruitmentLevel: number;
     recruitmentTitle: string;
   };
+  presence?: {
+    status: 'ONLINE' | 'RECENTLY_ACTIVE' | 'OFFLINE';
+    lastSeenAt: string | null;
+  };
 }
 
 // ---- Phase 1 CitizenData — preserved for 3D scene compatibility ----

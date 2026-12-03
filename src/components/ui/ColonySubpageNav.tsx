@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Building2,
+  Calendar,
   Compass,
   Hammer,
   ShieldAlert,
@@ -12,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useOptionalRealtime } from '../../context/RealtimeContext';
 import { AccountMenu } from './AccountMenu';
 
 interface NavTab {
@@ -22,6 +24,8 @@ interface NavTab {
 }
 
 const NAV_TABS: NavTab[] = [
+  { path: '/hub', label: 'HUB', icon: Compass },
+  { path: '/events', label: 'EVENTS', icon: Calendar },
   { path: '/missions', label: 'MISSIONS', icon: Target },
   { path: '/projects', label: 'EXPANSION', icon: Hammer },
   { path: '/recruitment', label: 'RECRUITMENT', icon: UserPlus },
@@ -38,6 +42,7 @@ export const ColonySubpageNav: React.FC<{
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const realtime = useOptionalRealtime();
 
   const visibleTabs = NAV_TABS.filter(
     (tab) => !tab.adminOnly || user?.role === 'ADMIN'
@@ -66,7 +71,9 @@ export const ColonySubpageNav: React.FC<{
         <nav className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
-            const active = location.pathname.startsWith(tab.path);
+            const active =
+              location.pathname.startsWith(tab.path) ||
+              (tab.path === '/hub' && location.pathname.startsWith('/civilization'));
             return (
               <button
                 key={tab.path}
@@ -87,7 +94,27 @@ export const ColonySubpageNav: React.FC<{
           })}
         </nav>
 
-        <AccountMenu citizenshipPath="/citizenship" />
+        <div className="flex items-center gap-2">
+          {realtime && (
+            <div
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-[10px] font-mono text-slate-300"
+              title={`Realtime stream: ${realtime.connectionState}`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  realtime.connectionState === 'connected'
+                    ? 'bg-emerald-400 animate-pulse'
+                    : realtime.connectionState === 'reconnecting'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-slate-500'
+                }`}
+              />
+              <span className="text-emerald-300 font-bold">{realtime.onlineCount}</span>
+              <span className="text-slate-400">ONLINE</span>
+            </div>
+          )}
+          <AccountMenu citizenshipPath="/citizenship" />
+        </div>
       </div>
     </header>
   );

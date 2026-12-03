@@ -15,17 +15,21 @@ import {
 import { achievementsRouter } from './modules/achievements/achievements.routes';
 import { activityRouter } from './modules/activity/activity.routes';
 import { adminRouter } from './modules/admin/admin.routes';
+import { announcementsRouter } from './modules/announcements/announcements.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { citizenshipRouter, citizensRouter } from './modules/citizens/citizens.routes';
 import { civilizationRouter } from './modules/civilization/civilization.routes';
 import { contributionsRouter } from './modules/contributions/contributions.routes';
 import { departmentsRouter } from './modules/departments/departments.routes';
+import { eventsRouter } from './modules/events/events.routes';
 import { instagramRouter } from './modules/instagram/instagram.routes';
 import { leaderboardRouter } from './modules/leaderboard/leaderboard.routes';
 import { missionsRouter } from './modules/missions/missions.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
+import { presenceRouter } from './modules/presence/presence.routes';
 import { projectsRouter } from './modules/projects/projects.routes';
 import { referralsRouter } from './modules/referrals/referrals.routes';
+import { sseRouter } from './modules/sse/sse.routes';
 import { verificationRouter } from './modules/verification/verification.routes';
 import { asyncHandler } from './utils/errors';
 
@@ -107,6 +111,12 @@ export function createApp(): Express {
   // MOUNT_POINT: phase5-referrals -> referral attribution, recruitment dashboard & notifications
   app.use('/api/referrals', referralsRouter);
   app.use('/api/notifications', notificationsRouter);
+
+  // MOUNT_POINT: phase6-events-presence -> events, sse, announcements, presence
+  app.use('/api/events', eventsRouter);
+  app.use('/api/sse', sseRouter);
+  app.use('/api/announcements', announcementsRouter);
+  app.use('/api/presence', presenceRouter);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

@@ -1,6 +1,7 @@
 import type { NotificationType, Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { NotFoundError } from '../../utils/errors';
+import { sseManager } from '../sse/sse.manager';
 
 export interface CreateNotificationInput {
   userId: string;
@@ -64,7 +65,14 @@ export const notificationsService = {
         metadata: input.metadata,
       },
     });
-    return toNotificationDTO(created);
+    const dto = toNotificationDTO(created);
+    if (created.citizenId) {
+      sseManager.sendToUser(created.citizenId, {
+        event: 'notification',
+        data: dto,
+      });
+    }
+    return dto;
   },
 
   async listForUser(

@@ -1,9 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Bell, Settings, Users, Globe2, UserPlus, Target, Hammer, Trophy } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  Settings,
+  Users,
+  Globe2,
+  UserPlus,
+  Target,
+  Hammer,
+  Trophy,
+  Calendar,
+  Compass,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useColony } from '../../context/ColonyContext';
 import { useCitizen } from '../../context/CitizenContext';
+import { useOptionalRealtime } from '../../context/RealtimeContext';
 import { phase5Api } from '../../lib/phase5Api';
 import { AccountMenu } from './AccountMenu';
 
@@ -11,6 +24,7 @@ export const TopBar: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const {
+    isNotificationsOpen,
     setIsSearchOpen,
     setIsNotificationsOpen,
     setIsSettingsOpen,
@@ -18,7 +32,10 @@ export const TopBar: React.FC = () => {
     citizens,
   } = useColony();
   const { isApiOnline, liveCount, showDemoCrew } = useCitizen();
+  const realtime = useOptionalRealtime();
   const [unreadCount, setUnreadCount] = useState(0);
+
+  const effectiveUnreadCount = unreadCount + (realtime?.unreadNotificationsDelta ?? 0);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -35,7 +52,7 @@ export const TopBar: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isNotificationsOpen]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-20 pointer-events-none px-4 sm:px-6 py-4 flex items-start justify-between gap-3">
@@ -79,10 +96,30 @@ export const TopBar: React.FC = () => {
               )}
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block" />
-              <span>CIVILIZATION ONLINE</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full inline-block ${
+                  realtime?.connectionState === 'connected'
+                    ? 'bg-emerald-400 animate-ping'
+                    : realtime?.connectionState === 'reconnecting'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-emerald-400 animate-ping'
+                }`}
+              />
+              <span>
+                {realtime?.connectionState === 'connected'
+                  ? 'LIVE SSE'
+                  : realtime?.connectionState === 'reconnecting'
+                    ? 'SYNCING...'
+                    : 'CIVILIZATION ONLINE'}
+              </span>
+              {realtime && (
+                <>
+                  <span className="text-slate-500">•</span>
+                  <span className="text-cyan-300 font-bold">{realtime.onlineCount} ONLINE</span>
+                </>
+              )}
               <span className="text-slate-500 hidden sm:inline">•</span>
-              <span className="text-slate-400 hidden sm:inline">99.4% HAB INTEGRITY</span>
+              <span className="text-slate-400 hidden sm:inline">99.4% HAB</span>
             </div>
           </div>
         </button>
@@ -113,6 +150,26 @@ export const TopBar: React.FC = () => {
         </div>
 
         <div className="w-px h-6 bg-slate-800" />
+
+        {/* Direct Nav: Civilization Hub */}
+        <button
+          onClick={() => navigate('/hub')}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-cyan-300 transition-colors"
+          title="Civilization Command Hub"
+        >
+          <Compass className="w-3.5 h-3.5 text-cyan-400" />
+          <span>HUB</span>
+        </button>
+
+        {/* Direct Nav: Events */}
+        <button
+          onClick={() => navigate('/events')}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-850 border border-slate-750 text-xs font-mono text-slate-200 hover:text-indigo-300 transition-colors"
+          title="Colony Events & Calendar"
+        >
+          <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+          <span>EVENTS</span>
+        </button>
 
         {/* Direct Nav: Missions */}
         <button
@@ -197,9 +254,9 @@ export const TopBar: React.FC = () => {
           title="Colony Telemetry & Alerts"
         >
           <Bell className="w-4 h-4" />
-          {unreadCount > 0 ? (
+          {effectiveUnreadCount > 0 ? (
             <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-cyan-500 text-[#05070a] text-[9px] font-mono font-bold flex items-center justify-center">
-              {unreadCount > 9 ? '9+' : unreadCount}
+              {effectiveUnreadCount > 9 ? '9+' : effectiveUnreadCount}
             </span>
           ) : (
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400" />

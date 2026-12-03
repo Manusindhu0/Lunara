@@ -1,6 +1,35 @@
-import type { Achievement, Citizen, CitizenAchievement, Department } from '@prisma/client';
+import type {
+  Achievement,
+  Citizen,
+  CitizenAchievement,
+  CitizenPresence,
+  Department,
+} from '@prisma/client';
 import { z } from 'zod';
 import { DEPARTMENT_IDS, DISTRICT_IDS, type DepartmentId, type DistrictId } from '../../utils/citizenPlacement';
+
+export type PublicPresenceStatus = 'ONLINE' | 'RECENTLY_ACTIVE' | 'OFFLINE';
+
+export interface PublicPresenceDTO {
+  status: PublicPresenceStatus;
+  lastSeenAt: string | null;
+}
+
+const RECENTLY_ACTIVE_WINDOW_MS = 15 * 60 * 1000;
+
+export function resolvePublicPresence(presence?: CitizenPresence | null): PublicPresenceDTO {
+  if (!presence) {
+    return { status: 'OFFLINE', lastSeenAt: null };
+  }
+  const lastSeenIso = presence.lastSeenAt.toISOString();
+  if (presence.status === 'ONLINE') {
+    return { status: 'ONLINE', lastSeenAt: lastSeenIso };
+  }
+  if (Date.now() - presence.lastSeenAt.getTime() <= RECENTLY_ACTIVE_WINDOW_MS) {
+    return { status: 'RECENTLY_ACTIVE', lastSeenAt: lastSeenIso };
+  }
+  return { status: 'OFFLINE', lastSeenAt: lastSeenIso };
+}
 
 export const CAREER_RANKS = [
   'Citizen',
@@ -87,11 +116,13 @@ export interface PublicCitizenDTO {
     recruitmentLevel: number;
     recruitmentTitle: string;
   };
+  presence: PublicPresenceDTO;
   isDemo: false;
 }
 
 export type CitizenWithRelations = Citizen & {
   department: Department;
+  presence?: CitizenPresence | null;
   achievements: Array<
     CitizenAchievement & {
       achievement: Achievement;
@@ -151,6 +182,7 @@ export function toPublicCitizenDTO(citizen: CitizenWithRelations): PublicCitizen
       recruitmentLevel: citizen.recruitmentLevel,
       recruitmentTitle: citizen.recruitmentTitle,
     },
+    presence: resolvePublicPresence(citizen.presence),
     isDemo: false,
   };
 }

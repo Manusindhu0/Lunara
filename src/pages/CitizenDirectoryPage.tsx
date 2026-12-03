@@ -18,10 +18,13 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { useCitizen } from '../context/CitizenContext';
+import { useOptionalRealtime, useRealtimeEvent } from '../context/RealtimeContext';
 import { AccountMenu } from '../components/ui/AccountMenu';
+import { PresenceBadge } from '../components/ui/PresenceBadge';
 import { DEPARTMENTS } from '../data/departments';
 import { DISTRICTS } from '../data/districts';
 import { DepartmentId, DistrictId, CareerRank, CitizenStatus } from '../types';
+import type { CitizenPresenceDTO } from '../types/phase6';
 
 type SourceFilter = 'ALL' | 'LIVE' | 'DEMO';
 
@@ -46,6 +49,27 @@ export const CitizenDirectoryPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<CitizenStatus | 'ALL'>('ALL');
   const [sortBy, setSortBy] = useState<'level' | 'newest' | 'contribution' | 'name' | 'id'>('level');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [livePresenceByCitizenId, setLivePresenceByCitizenId] = useState<
+    Record<string, CitizenPresenceDTO>
+  >({});
+
+  const realtime = useOptionalRealtime();
+
+  useRealtimeEvent('presence_update', (payload) => {
+    const status =
+      payload.status === 'ONLINE'
+        ? 'ONLINE'
+        : payload.status === 'RECENTLY_ACTIVE'
+          ? 'RECENTLY_ACTIVE'
+          : 'OFFLINE';
+    setLivePresenceByCitizenId((prev) => ({
+      ...prev,
+      [payload.citizenId.toUpperCase()]: {
+        status,
+        lastSeenAt: payload.timestamp,
+      },
+    }));
+  });
 
   const handleCopyId = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
@@ -216,9 +240,12 @@ export const CitizenDirectoryPage: React.FC = () => {
               </div>
 
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider">On Duty</div>
-                <div className="text-xl font-bold text-cyan-400 mt-0.5">{activeCount}</div>
-                <div className="text-[10px] text-slate-400 mt-0.5">Active Station</div>
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider">Online Now</div>
+                <div className="text-xl font-bold text-cyan-400 mt-0.5">
+                  {realtime?.onlineCount ??
+                    citizens.filter((c) => !c.isDemo && c.presence?.status === 'ONLINE').length}
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">{activeCount} On Duty</div>
               </div>
 
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
@@ -425,6 +452,10 @@ export const CitizenDirectoryPage: React.FC = () => {
               const department = DEPARTMENTS[citizen.department];
               const isCopied = copiedId === citizen.citizenId;
               const isDemo = Boolean(citizen.isDemo);
+              const presence: CitizenPresenceDTO | null = !isDemo
+                ? livePresenceByCitizenId[citizen.citizenId.toUpperCase()] ??
+                  citizen.presence ?? { status: 'OFFLINE', lastSeenAt: null }
+                : null;
 
               return (
                 <div
@@ -449,9 +480,17 @@ export const CitizenDirectoryPage: React.FC = () => {
                           >
                             <div className="w-4 h-4 rounded-full bg-amber-400/90" />
                           </div>
-                          {citizen.status === 'ON DUTY' && (
-                            <span className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border border-slate-950 animate-pulse" />
-                          )}
+                          {presence ? (
+                            <span
+                              className={`absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full border border-slate-950 ${
+                                presence.status === 'ONLINE'
+                                  ? 'bg-emerald-400 animate-pulse'
+                                  : presence.status === 'RECENTLY_ACTIVE'
+                                    ? 'bg-amber-400'
+                                    : 'bg-slate-500'
+                              }`}
+                            />
+                          ) : null}
                         </div>
 
                         <div className="min-w-0">
@@ -481,6 +520,13 @@ export const CitizenDirectoryPage: React.FC = () => {
 
                       {/* Badges */}
                       <div className="flex flex-col items-end gap-1 shrink-0">
+                        {presence && (
+                          <PresenceBadge
+                            status={presence.status}
+                            lastSeenAt={presence.lastSeenAt}
+                            size="xs"
+                          />
+                        )}
                         {isDemo ? (
                           <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-amber-950/70 text-amber-300 border border-amber-800/70 font-bold">
                             DEMO SHOWCASE

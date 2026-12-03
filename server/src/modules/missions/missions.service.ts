@@ -15,6 +15,7 @@ import { achievementService } from '../achievements/achievements.service';
 import { activityService } from '../activity/activity.service';
 import { civilizationService } from '../civilization/civilization.service';
 import { rewardService } from '../progression/reward.service';
+import { sseManager } from '../sse/sse.manager';
 import {
   evaluateRecruitmentObjectivesFromMetrics,
   getCitizenRecruitmentMetrics,
@@ -546,6 +547,7 @@ export const missionsService = {
   ) {
     await syncExpiredMissions();
 
+    let citizenPublicId = '';
     const result = await prisma.$transaction(async (tx) => {
       const citizen = await tx.citizen.findUnique({
         where: { id: citizenInternalId },
@@ -553,6 +555,7 @@ export const missionsService = {
       if (!citizen) {
         throw new ForbiddenError('LUNAR citizenship required', 'CITIZENSHIP_REQUIRED');
       }
+      citizenPublicId = citizen.citizenId;
       if (citizen.status === 'SUSPENDED' || citizen.missionSuspended) {
         throw new ForbiddenError(
           'Your mission participation privileges are currently suspended',
@@ -830,6 +833,18 @@ export const missionsService = {
       };
     });
 
+    if (result.outcome === 'COMPLETED') {
+      sseManager.broadcast({
+        event: 'mission_update',
+        data: {
+          missionId: result.mission.id,
+          missionCode: result.mission.missionCode,
+          title: result.mission.title,
+          citizenId: citizenPublicId,
+        },
+      });
+    }
+
     return result;
   },
 
@@ -964,7 +979,8 @@ export const missionsService = {
     idOrCode: string,
     input: z.infer<typeof adminReviewSubmissionSchema>
   ) {
-    return prisma.$transaction(async (tx) => {
+    let approvedCitizenPublicId = '';
+    const result = await prisma.$transaction(async (tx) => {
       const mission = await resolveMissionIdentifier(idOrCode, tx);
       if (!mission) {
         throw new NotFoundError(`Mission "${idOrCode}" not found`, 'MISSION_NOT_FOUND');
@@ -1021,6 +1037,7 @@ export const missionsService = {
       }
 
       const contributionPoints = MISSION_DIFFICULTY_CONTRIBUTION_POINTS[mission.difficulty];
+      approvedCitizenPublicId = submission.citizen.citizenId;
       await finalizeIndividualCompletion(tx, {
         mission,
         participationId: submission.participationId,
@@ -1035,6 +1052,20 @@ export const missionsService = {
       const refreshed = (await resolveMissionIdentifier(mission.id, tx))!;
       return { mission: toMissionDTO(refreshed, null), decision: 'APPROVED' as const };
     });
+
+    if (result.decision === 'APPROVED') {
+      sseManager.broadcast({
+        event: 'mission_update',
+        data: {
+          missionId: result.mission.id,
+          missionCode: result.mission.missionCode,
+          title: result.mission.title,
+          citizenId: approvedCitizenPublicId,
+        },
+      });
+    }
+
+    return result;
   },
 };
 

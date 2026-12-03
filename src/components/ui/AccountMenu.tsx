@@ -4,7 +4,9 @@ import {
   Activity,
   AlertTriangle,
   Building2,
+  Calendar,
   ChevronDown,
+  Compass,
   ExternalLink,
   Hammer,
   LogIn,
@@ -222,8 +224,24 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
             )}
           </div>
 
-          {/* Phase 4 Operations Quick Links */}
+          {/* Phase 4 & 6 Operations Quick Links */}
           <div className="py-2 grid grid-cols-2 gap-1.5 border-b border-slate-800/80 text-[11px] font-mono">
+            <button
+              type="button"
+              onClick={() => handleNavigate('/hub')}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-800/40 text-cyan-200"
+            >
+              <Compass className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Civ Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('/events')}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-950/50 hover:bg-indigo-900/60 border border-indigo-800/40 text-indigo-200"
+            >
+              <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Events</span>
+            </button>
             <button
               type="button"
               onClick={() => handleNavigate('/missions')}

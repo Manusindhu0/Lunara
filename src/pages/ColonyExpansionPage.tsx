@@ -16,12 +16,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCitizen } from '../context/CitizenContext';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 import { ColonySubpageNav } from '../components/ui/ColonySubpageNav';
 import { BUILDINGS } from '../data/buildings';
 import { DISTRICTS } from '../data/districts';
 import { isApiError } from '../lib/apiClient';
 import { phase4Api } from '../lib/phase4Api';
 import type { CivilizationOverviewDTO, ColonyProjectDTO } from '../types/phase4';
+import type { SseProjectMilestonePayload, SseProjectProgressPayload } from '../types/phase6';
 
 export const ColonyExpansionPage: React.FC = () => {
   const navigate = useNavigate();
@@ -41,6 +43,9 @@ export const ColonyExpansionPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [liveMilestoneBanner, setLiveMilestoneBanner] = useState<SseProjectMilestonePayload | null>(
+    null
+  );
 
   const buildingNameById = useMemo(
     () => new Map(BUILDINGS.map((b) => [b.id, b.name])),
@@ -74,6 +79,40 @@ export const ColonyExpansionPage: React.FC = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const applyLiveProjectPatch = useCallback((payload: SseProjectProgressPayload) => {
+    const patchProject = (proj: ColonyProjectDTO): ColonyProjectDTO => {
+      if (proj.id !== payload.projectId) return proj;
+      const completed = payload.percentage >= 100 || payload.currentProgress >= payload.targetProgress;
+      return {
+        ...proj,
+        currentContribution: payload.currentProgress,
+        requiredContribution: payload.targetProgress,
+        remainingContribution: Math.max(0, payload.targetProgress - payload.currentProgress),
+        progressPercent: payload.percentage,
+        status: completed ? 'COMPLETED' : proj.status,
+        visualStateLabel: completed
+          ? 'Operational Upgrade Complete'
+          : `${payload.percentage}% Constructed`,
+      };
+    };
+
+    setProjects((prev) => prev.map(patchProject));
+    setSelectedProject((prev) => (prev ? patchProject(prev) : prev));
+  }, []);
+
+  useRealtimeEvent('project_progress', (payload) => {
+    applyLiveProjectPatch(payload);
+  });
+
+  useRealtimeEvent('project_milestone', (payload) => {
+    applyLiveProjectPatch(payload);
+    setLiveMilestoneBanner(payload);
+    void phase4Api
+      .getCivilizationOverview()
+      .then((ov) => setOverview(ov))
+      .catch(() => {});
+  });
 
   const handleContribute = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,6 +319,24 @@ export const ColonyExpansionPage: React.FC = () => {
           {error && (
             <div className="p-3.5 rounded-xl bg-rose-950/60 border border-rose-800/70 text-xs font-mono text-rose-200">
               {error}
+            </div>
+          )}
+          {liveMilestoneBanner && (
+            <div className="p-3.5 rounded-xl bg-amber-950/50 border border-amber-700/70 text-xs font-mono text-amber-200 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+                <span>
+                  LIVE MILESTONE: <strong>{liveMilestoneBanner.projectCode}</strong> ({liveMilestoneBanner.title}) in {liveMilestoneBanner.districtId} reached{' '}
+                  <strong className="text-emerald-300">{liveMilestoneBanner.milestone}%</strong> completion!
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveMilestoneBanner(null)}
+                className="text-[10px] text-amber-300 hover:text-white underline shrink-0"
+              >
+                Dismiss
+              </button>
             </div>
           )}
           {successMsg && (

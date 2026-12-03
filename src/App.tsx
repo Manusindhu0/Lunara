@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider } from './context/AuthContext';
 import { CitizenProvider } from './context/CitizenContext';
 import { ColonyProvider } from './context/ColonyContext';
+import { RealtimeProvider } from './context/RealtimeContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { captureAndTrackReferralCode } from './lib/referralAttribution';
 import WorldPage from './pages/WorldPage';
@@ -22,6 +23,9 @@ import ActivityPage from './pages/ActivityPage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import RecruitmentPage from './pages/RecruitmentPage';
 import AdminPage from './pages/AdminPage';
+import CivilizationHubPage from './pages/CivilizationHubPage';
+import EventsCenterPage from './pages/EventsCenterPage';
+import EventDetailPage from './pages/EventDetailPage';
 
 const ReferralUrlWatcher: React.FC = () => {
   const location = useLocation();
@@ -43,6 +47,7 @@ export const App: React.FC = () => {
       <AuthProvider>
         <CitizenProvider>
           <ColonyProvider>
+            <RealtimeProvider>
             <ReferralUrlWatcher />
             <Routes>
               <Route path="/" element={<Navigate to="/world" replace />} />
@@ -58,6 +63,10 @@ export const App: React.FC = () => {
               <Route path="/projects" element={<ColonyExpansionPage />} />
               <Route path="/leaderboard" element={<LeaderboardPage />} />
               <Route path="/activity" element={<ActivityPage />} />
+              <Route path="/hub" element={<CivilizationHubPage />} />
+              <Route path="/civilization" element={<CivilizationHubPage />} />
+              <Route path="/events" element={<EventsCenterPage />} />
+              <Route path="/events/:idOrSlug" element={<EventDetailPage />} />
               <Route path="/departments" element={<DepartmentsPage />} />
               <Route path="/recruitment" element={<RecruitmentPage />} />
               <Route element={<ProtectedRoute />}>
@@ -71,6 +80,7 @@ export const App: React.FC = () => {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="*" element={<Navigate to="/world" replace />} />
             </Routes>
+            </RealtimeProvider>
           </ColonyProvider>
         </CitizenProvider>
       </AuthProvider>

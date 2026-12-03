@@ -19,14 +19,17 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCitizen } from '../context/CitizenContext';
+import { useRealtimeEvent } from '../context/RealtimeContext';
 import { citizenService } from '../lib/citizenService';
 import { phase4Api } from '../lib/phase4Api';
 import { AccountMenu } from '../components/ui/AccountMenu';
+import { PresenceBadge } from '../components/ui/PresenceBadge';
 import { DISTRICTS } from '../data/districts';
 import { DEPARTMENTS } from '../data/departments';
 import { BUILDINGS } from '../data/buildings';
 import { Citizen } from '../types';
 import type { CitizenProgressionDTO, ContributionRecordDTO } from '../types/phase4';
+import type { CitizenPresenceDTO } from '../types/phase6';
 
 export const CitizenProfilePage: React.FC = () => {
   const { citizenId } = useParams<{ citizenId: string }>();
@@ -47,6 +50,11 @@ export const CitizenProfilePage: React.FC = () => {
   const [deptBreakdown, setDeptBreakdown] = useState<
     Array<{ department: string; name: string; accentColor: string; amount: number; count: number }>
   >([]);
+  const [livePresence, setLivePresence] = useState<CitizenPresenceDTO | null>(null);
+
+  useEffect(() => {
+    setLivePresence(null);
+  }, [citizenId]);
 
   useEffect(() => {
     if (!citizenId || citizenId.toUpperCase().startsWith('SIM-')) {
@@ -116,6 +124,27 @@ export const CitizenProfilePage: React.FC = () => {
   }, [citizenId, cachedCitizen]);
 
   const citizen = remoteCitizen ?? cachedCitizen;
+
+  useRealtimeEvent('presence_update', (payload) => {
+    if (!citizen || citizen.isDemo) return;
+    if (payload.citizenId.toUpperCase() === citizen.citizenId.toUpperCase()) {
+      const status =
+        payload.status === 'ONLINE'
+          ? 'ONLINE'
+          : payload.status === 'RECENTLY_ACTIVE'
+            ? 'RECENTLY_ACTIVE'
+            : 'OFFLINE';
+      setLivePresence({
+        status,
+        lastSeenAt: payload.timestamp,
+      });
+    }
+  });
+
+  const effectivePresence: CitizenPresenceDTO | null =
+    citizen && !citizen.isDemo
+      ? livePresence ?? citizen.presence ?? { status: 'OFFLINE', lastSeenAt: null }
+      : null;
 
   const handleCopyId = () => {
     if (!citizen) return;
@@ -262,7 +291,17 @@ export const CitizenProfilePage: React.FC = () => {
                 >
                   <div className="w-9 h-9 md:w-11 md:h-11 rounded-full bg-gradient-to-tr from-amber-500 via-amber-300 to-amber-100 opacity-90 shadow-lg" />
                 </div>
-                <span className="absolute bottom-2 right-2 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 animate-pulse" />
+                {effectivePresence && (
+                  <span
+                    className={`absolute bottom-2 right-2 w-3.5 h-3.5 rounded-full border-2 border-slate-950 ${
+                      effectivePresence.status === 'ONLINE'
+                        ? 'bg-emerald-400 animate-pulse'
+                        : effectivePresence.status === 'RECENTLY_ACTIVE'
+                          ? 'bg-amber-400'
+                          : 'bg-slate-500'
+                    }`}
+                  />
+                )}
               </div>
 
               <div>
@@ -327,10 +366,16 @@ export const CitizenProfilePage: React.FC = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 shrink-0">
-              <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="px-3 py-1 rounded-lg bg-emerald-950/80 border border-emerald-800/80 text-emerald-300 font-bold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
-                  STATUS: {citizen.status}
+              <div className="flex items-center gap-2 flex-wrap font-mono text-xs">
+                {effectivePresence && (
+                  <PresenceBadge
+                    status={effectivePresence.status}
+                    lastSeenAt={effectivePresence.lastSeenAt}
+                    size="sm"
+                  />
+                )}
+                <span className="px-3 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 font-bold">
+                  DUTY: {citizen.status}
                 </span>
               </div>
 
